@@ -1,0 +1,32 @@
+[data-hud-theme='classic'] { --lime: #b4f779; }
+[data-hud-theme='gt90'] {
+  --hud-highlight: #e9ac5e;
+  --hud-face: #191917f5;
+  --hud-line: #574e3d;
+  --hud-ink: #fff3db;
+  --hud-muted: #d0c5af;
+  --lime: var(--hud-highlight);
+}
+[data-hud-theme='gt90'] .telemetry-widget {
+  --accent: var(--widget-accent, var(--hud-highlight));
+  --border: var(--hud-line);
+  --neutral: var(--hud-muted);
+  color: var(--hud-ink);
+  background: var(--hud-face);
+  border-color: var(--hud-line);
+  border-top-color: var(--accent);
+  border-radius: 2px;
+}
+[data-hud-theme='gt90'] .widget-caption { color: var(--hud-muted); letter-spacing: .015em; }
+[data-hud-theme='gt90'] .telemetry-widget :is(b, dd) {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+[data-hud-theme='gt90'] :is(.rev-ticks i, .pedal-meter, .steering-track, .delta-track, .progress-track) { border-radius: 0; }
+[data-hud-theme='gt90'] .rev-ticks i:not(.active) { background: #443c2c; }
+[data-hud-theme='gt90'] .hud-dashboard { color: var(--hud-ink); background: var(--hud-face); border-color: var(--hud-line); border-radius: 2px; }
+[data-hud-theme='gt90'] .dash-gt { border-top-color: var(--widget-accent, var(--hud-highlight)); }
+[data-hud-theme='gt90'] .hud-dashboard header { color: var(--hud-muted); }
+[data-hud-theme='gt90'] .dash-gt .widget-gear { background: #32271a; color: var(--hud-ink); }
+[data-hud-theme='gt90'] .lamp { border-radius: 3px; font-family: 'Cascadia Mono', Consolas, monospace; }
+[data-hud-theme='gt90'] .wheel meter { accent-color: var(--accent); }

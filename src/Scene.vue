@@ -9,6 +9,7 @@ import {
   type Widget,
   type Point,
   type Telemetry,
+  type HudTheme,
 } from './model'
 import WidgetContent from './widgets/WidgetContent.vue'
 import type { Units } from './widgets/telemetry-types'
@@ -20,6 +21,7 @@ const props = defineProps<{
   editing?: boolean
   selected?: string
   units?: Units
+  theme?: HudTheme
 }>()
 const emit = defineEmits<{
   select: [id: string, handle: 'body' | 'at' | 'end']
@@ -84,6 +86,7 @@ const pos = (p: Point) => ({ left: p.x * 100 + '%', top: p.y * 100 + '%' })
     tabindex="-1"
     class="scene"
     :class="{ interactive: editing }"
+    :data-hud-theme="theme ?? 'classic'"
     @pointermove="slide"
     @pointerup="drag = null"
     @lostpointercapture="drag = null"

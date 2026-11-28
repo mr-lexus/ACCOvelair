@@ -5,7 +5,7 @@ import { widgetByKey } from './catalog'
 import { addDashboardCell, dashboardRows, dashboardWidgets, fits, type Dashboard, type DashboardCell } from './dashboard'
 import WidgetOptions from './WidgetOptions.vue'
 
-const props = defineProps<{ dashboard: Dashboard }>()
+const props = defineProps<{ dashboard: Dashboard; editor?: boolean }>()
 const selected = ref(props.dashboard.cells[0]?.id ?? '')
 const cell = computed(() => props.dashboard.cells.find((item) => item.id === selected.value))
 const choice = ref('speed')
@@ -59,8 +59,8 @@ function remove() {
 </script>
 
 <template>
-  <section class="dashboard-settings">
-    <h3>{{ vt('Конструктор панели') }}</h3>
+  <section class="dashboard-settings" :class="{ 'builder-grid-room': editor }">
+    <h3 v-if="!editor">{{ vt('Конструктор панели') }}</h3>
     <label>{{ vt('Колонки') }}
       <select :value="dashboard.columns" @change="changeColumns">
         <option v-for="count in 4" :key="count" :value="count">{{ count }}</option>

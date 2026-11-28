@@ -271,6 +271,7 @@ fn valid_v2(v: &Value) -> bool {
                     !name.trim().is_empty() && name.encode_utf16().count() <= 64
                 })
                 && valid_widgets(layout)
+                && layout.get("theme").is_none_or(|theme| matches!(theme.as_str(), Some("classic" | "gt90")))
                 && matches!(
                     layout["guideMode"].as_str(),
                     Some("car-view" | "grid" | "gates" | "markers" | "off")
@@ -281,6 +282,7 @@ fn valid_v2(v: &Value) -> bool {
 
 // The tray can toggle the HUD before any webview has loaded or saved the migrated profile.
 pub fn promote_for_visibility(profile: Option<Value>, visibility_key: &str) -> Value {
+    let fresh = profile.is_none();
     let mut previous = profile.unwrap_or_else(|| {
         json!({
             "shortcut": DEFAULT_KEY,
@@ -299,6 +301,9 @@ pub fn promote_for_visibility(profile: Option<Value>, visibility_key: &str) -> V
     }
     let old = previous.as_object_mut().expect("validated profile");
     let mut layout = json!({ "name": "Основная", "guideMode": "car-view" });
+    if fresh {
+        layout["theme"] = json!("gt90");
+    }
     for key in ["widgets", "assistPositions", "extras"] {
         if let Some(value) = old.remove(key) {
             layout[key] = value;

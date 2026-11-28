@@ -49,9 +49,11 @@ export type View = GuideLayout & {
   presets?: Partial<Record<BuiltInPreset, GuideLayout>>
 }
 export type Car = { active: string; views: Record<string, View> }
+export type HudTheme = 'classic' | 'gt90'
 
 export type Layout = {
   name: string
+  theme?: HudTheme
   widgets: Assist[]
   assistPositions?: Partial<Record<'combined' | 'tc' | 'abs', Point>>
   extras?: Extra[]
@@ -152,7 +154,7 @@ export function defaults(): Config {
     hudEnabled: true,
     units: { ...defaultUnits },
     activeLayoutId: 'default',
-    layouts: { default: newLayout('Основная') },
+    layouts: { default: { ...newLayout('Основная'), theme: 'gt90' } },
     cars: {},
   }
 }
@@ -474,6 +476,7 @@ function validateLayout(layout: Layout) {
   if (
     !layout || typeof layout.name !== 'string' || !layout.name.trim() ||
     layout.name.length > 64 || !Array.isArray(layout.widgets) ||
+    (layout.theme !== undefined && layout.theme !== 'classic' && layout.theme !== 'gt90') ||
     (layout.guideMode !== 'car-view' && !Object.hasOwn(guidePresets, layout.guideMode)) ||
     (layout.assistEnabled !== undefined && typeof layout.assistEnabled !== 'boolean') ||
     (layout.extras !== undefined && !Array.isArray(layout.extras))

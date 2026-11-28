@@ -44,18 +44,28 @@ import DesktopSettings from './DesktopSettings.vue'
 import { addWidget, widgetTitle } from './layout-presets'
 import { addons } from './widgets/addons'
 import { widgetByKey } from './widgets/catalog'
-import brandMark from './assets/ovelair-mark.png'
+import { demoData } from './widgets/demo'
 const hud = new URLSearchParams(location.search).get('window') === 'overlay'
 document.documentElement.classList.toggle('hud-window', hud)
 document.documentElement.classList.toggle('desktop-main', native && !hud)
 const tabs = {
   overlay: 'Мой HUD',
-  catalog: 'Каталог',
-  metrics: 'Диагностика',
+  catalog: 'Виджеты',
   settings: 'Настройки',
   help: 'Справка',
 } as const
 const tab = ref<keyof typeof tabs>('overlay')
+const settingsTab = ref<'general' | 'metrics'>('general')
+const navPaths = {
+  overlay: 'M2.5 4.5h15v11h-15zM6 11v2m4-5v5m4-3v3',
+  catalog: 'M3 3h5v5H3zm9 0h5v5h-5zM3 12h5v5H3zm9 0h5v5h-5z',
+  settings: 'M3 5h5m3 0h6M3 10h9m3 0h2M3 15h2m3 0h9M8 3v4m4 1v4m-7 1v4',
+  help: 'M3 4h5l2 2 2-2h5v12h-5l-2 1-2-1H3zm7 2v11',
+}
+function navigate(next: keyof typeof tabs, panel: 'general' | 'metrics' = 'general') {
+  tab.value = next
+  settingsTab.value = panel
+}
 const car = computed(() => frame.value.telemetry.carModel)
 const hudLayout = computed(() => activeLayout(config.value))
 const profile = computed(() => config.value.cars[car.value])
@@ -94,6 +104,9 @@ const fresh = computed(() =>
 )
 const locked = computed(() => !ready.value || invalid.value || frame.value.editing)
 const initialWidget = ref('')
+const standardWidgetsOpen = ref(false)
+const previewSample = demoData()
+const previewData = computed(() => fresh.value ? frame.value.telemetry : previewSample)
 const addedKey = ref('')
 watch(offlineEditing, (active) => { if (!active) initialWidget.value = '' })
 watch(tab, () => { addedKey.value = '' })
@@ -172,7 +185,7 @@ watch(
 onMounted(start)
 </script>
 <template>
-  <TitleBar v-if="native && !hud" />
+  <TitleBar v-if="!hud" :native="native" />
   <Editor v-if="showingEditor || (!hud && offlineEditing)" :offline="!hud && offlineEditing" :initial="initialWidget" />
   <template v-else-if="hud"
     ><Scene
@@ -181,40 +194,38 @@ onMounted(start)
       :widgets="widgets"
       :units="config.units"
       :guide-grid="grid"
+      :theme="hudLayout.theme"
   /></template>
   <div v-else class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <img :src="brandMark" width="31" height="31" alt="" /><strong>ACC Ovelair</strong>
-      </div>
+    <aside class="console-nav">
       <nav :aria-label="vt('Разделы')">
-        <button
-          v-for="(title, key) in tabs"
-          :key="key"
-          :class="{ active: tab === key }"
-          :aria-current="tab === key ? 'page' : undefined"
-          @click="tab = key"
-        >
+        <button v-for="(title, key) in tabs" :key="key" :class="{ active: tab === key }"
+          :aria-current="tab === key ? 'page' : undefined" @click="navigate(key)">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <path :d="navPaths[key]" />
+          </svg>
           {{ vt(title) }}
         </button>
       </nav>
-      <span class="connection" :class="{ online: fresh }"
-        ><i />{{ status }}</span
-      >
-    </header>
+      <div class="console-game"><strong>ACC</strong><span>Assetto Corsa<br />Competizione</span></div>
+    </aside>
     <main>
       <p v-if="error || frame.notice" class="error" role="alert">
         {{ translatedError(error || frame.notice) }}
       </p>
       <section class="page-heading">
         <div>
-          <div class="game-title"><i /> Assetto Corsa Competizione</div>
           <h1>{{ vt(tabs[tab]) }}</h1>
         </div>
-        <button v-if="tab === 'overlay'" class="hud-toggle" :disabled="locked" role="switch"
+        <div class="heading-actions">
+          <button class="connection" :class="{ online: fresh }" :title="vt('Диагностика')" @click="navigate('settings', 'metrics')">
+            <i aria-hidden="true" />{{ status }}
+          </button>
+          <button v-if="tab === 'overlay'" class="hud-toggle" :disabled="locked" role="switch"
           :aria-label="vt('Показывать HUD')" :aria-checked="config.hudEnabled" @click="action(changeVisibility)">
           <span aria-hidden="true" class="switch-dot" />{{ config.hudEnabled ? vt('HUD включён') : vt('HUD скрыт') }}
-        </button>
+          </button>
+        </div>
       </section>
       <template v-if="tab === 'overlay'">
         <LayoutControls :disabled="locked" :overlay-ready="!locked && (frame.gameAvailable || frame.demo)" />
@@ -222,22 +233,19 @@ onMounted(start)
           <section class="panel preview-panel">
             <header class="panel-head">
               <h2>{{ vt('Предпросмотр') }}</h2>
-              <span class="mono">{{ frame.demo ? 'DEMO' : 'HUD' }}</span>
+              <span class="preview-source">{{ fresh && !frame.demo ? vt('В игре') : vt('Пример') }}</span>
             </header>
             <div class="viewport cockpit-surface" :style="{ aspectRatio: frame.aspect }">
               <Scene
                 :widgets="widgets"
                 :guide-grid="grid"
-                :data="frame.telemetry"
+                :data="previewData"
                 :units="config.units"
+                :theme="hudLayout.theme"
               />
             </div>
             <div class="preview-footer">
-              <span class="dot-label"
-                ><i :class="{ lit: fresh }" />{{
-                  fresh ? vt('Телеметрия подключена') : status
-                }}</span
-              >
+              <span class="muted">{{ fresh && !frame.demo ? friendlyCar : vt('Телеметрия для предпросмотра') }}</span>
               <button class="inline-toggle" role="switch" :aria-label="vt('Деморежим')"
                 :aria-checked="frame.demo" :disabled="locked" @click="action(() => demo(!frame.demo))">
                 <span class="switch-dot" aria-hidden="true" /> {{ vt('Демо') }}
@@ -262,7 +270,9 @@ onMounted(start)
                 </button>
               </li>
             </ul>
-            <details class="standard-widgets" :open="!hudLayout.extras?.length">
+            <p v-else class="layout-hint">{{ vt('Добавьте виджет или выберите готовую раскладку.') }}</p>
+            <details class="standard-widgets" :open="standardWidgetsOpen"
+              @toggle="standardWidgetsOpen = ($event.currentTarget as HTMLDetailsElement).open">
               <summary>{{ vt('TC/ABS и ориентиры') }}</summary>
             <div class="widget-row" v-for="l in hudLayout.assistEnabled !== false ? lamps : []" :key="l.signal">
               <div class="signal-icon" :style="{ '--accent': l.color }">
@@ -364,9 +374,15 @@ onMounted(start)
         </div>
       </template>
       <Catalog v-else-if="tab === 'catalog'" :units="config.units" :disabled="locked" :added-key="addedKey" :error="error"
+        :theme="hudLayout.theme ?? 'classic'" :layout-name="hudLayout.name"
         @add="key => action(() => addFromCatalog(key))" @closed="addedKey = ''" />
       <GuideHelp v-else-if="tab === 'help'" :shortcut="config.shortcut" />
-      <section v-else-if="tab === 'metrics'" class="panel details-panel">
+      <template v-else>
+        <nav class="settings-tabs" :aria-label="vt('Настройки')">
+          <button :aria-pressed="settingsTab === 'general'" @click="settingsTab = 'general'">{{ vt('Основные') }}</button>
+          <button :aria-pressed="settingsTab === 'metrics'" @click="settingsTab = 'metrics'">{{ vt('Диагностика') }}</button>
+        </nav>
+        <section v-if="settingsTab === 'metrics'" class="panel details-panel">
         <header class="panel-head">
           <h2>{{ vt('Телеметрия') }}</h2>
           <span class="mono">{{
@@ -402,10 +418,8 @@ onMounted(start)
           </div>
         </dl>
       </section>
-      <DesktopSettings v-else :disabled="locked" />
+        <DesktopSettings v-else :disabled="locked" />
+      </template>
     </main>
-    <footer class="app-footer">
-      <span>ACC Ovelair</span><span class="mono">0.3.0 beta.1</span>
-    </footer>
   </div>
 </template>

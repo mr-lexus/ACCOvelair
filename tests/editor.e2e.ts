@@ -27,6 +27,7 @@ test('калибровку можно сбросить, удалить и вер
   await page.goto('/')
   await page.getByRole('switch', { name: 'Деморежим' }).click()
   const open = page.getByRole('button', { name: 'Редактировать поверх игры' })
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   const mainMode = page.getByRole('combobox', { name: 'Помощь с габаритами' })
   await mainMode.selectOption('gates')
   await mainMode.selectOption('grid')
@@ -112,6 +113,7 @@ test('сетка и ворота переключаются, сохраняют 
   await page.getByRole('button', { name: 'Редактировать поверх игры' }).click()
   await page.getByRole('button', { name: 'Начать калибровку' }).click()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   const mode = page.getByRole('combobox', { name: 'Помощь с габаритами' })
   await expect(page.locator('.guide-svg')).toHaveCount(2)
   await mode.selectOption('grid')
@@ -132,6 +134,7 @@ test('сетка и ворота переключаются, сохраняют 
   await expect(page.locator('.guide-svg')).toHaveCount(0)
   await page.reload()
   await page.getByRole('switch', { name: 'Деморежим' }).click()
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(mode).toHaveValue('off')
   await mode.selectOption('grid')
   await expect.poll(() => page.locator('.guide-grid').innerHTML()).toEqual(grid)
@@ -145,11 +148,13 @@ test('из главного окна можно включить оба режи
   page,
 }) => {
   await page.goto('/')
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   const layout = page.getByRole('combobox', { name: 'Индикация TC и ABS' })
   await expect(layout).toHaveValue('combined')
   await layout.selectOption('split')
   await expect(page.locator('.lamp')).toHaveCount(2)
   await page.reload()
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(layout).toHaveValue('split')
   await layout.selectOption('combined')
   await expect(page.locator('.lamp')).toHaveCount(1)
@@ -186,6 +191,7 @@ test('демо, независимые лампы, калибровка, сох�
     .toBeCloseTo(dragged!.x + 10, 0)
   await page.getByRole('button', { name: '+ Точка', exact: true }).click()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(
     page.getByRole('combobox', { name: 'Индикация TC и ABS' }),
   ).toHaveValue('split')

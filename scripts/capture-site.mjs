@@ -1,112 +1,122 @@
 import { chromium } from '@playwright/test'
+import { once } from 'node:events'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { setTimeout } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { spawn, execFileSync } from 'node:child_process'
 
 const origin = process.env.OVE_DEMO_URL || 'http://127.0.0.1:1433'
+const ffmpeg = process.env.OVE_FFMPEG || 'ffmpeg'
 const media = new URL('../docs/media/', import.meta.url)
-const out = (file) => decodeURIComponent(new URL(file, media).pathname.replace(/^\/([a-z]:\/)/i, '$1'))
-const movies = ['radar', 'rpm', 'inputs', 'assist', 'map', 'dash-gt']
+const out = (file) => fileURLToPath(new URL(file, media))
+const languages = ['en', 'ru']
+const width = 400
+const height = 232
+const fps = 15
+const accepted = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
+const frames = fps * 4
+const heroOnly = process.argv.includes('--hero-only')
+const skipHero = process.argv.includes('--clips-only')
+if (!heroOnly) execFileSync(ffmpeg, ['-hide_banner', '-version'], { stdio: 'ignore', windowsHide: true })
+
 const browser = await chromium.launch({ channel: 'chrome' })
-await mkdir(media, { recursive: true })
-try {
-  if (!process.argv.includes('--movies-only')) {
-    const catalog = {}
-    for (const lang of ['en', 'ru']) {
-      const context = await browser.newContext({ locale: lang === 'ru' ? 'ru-RU' : 'en-US', viewport: { width: 1200, height: 840 } })
-      const page = await context.newPage()
-      await page.goto(origin)
-      await page.locator('.topbar nav button').nth(1).click()
-      await page.locator('.catalog-card').last().waitFor()
-      await page.screenshot({ path: out(`${lang}-catalog.png`), animations: 'disabled' })
-      catalog[lang] = await page.evaluate(async () => {
-        const { catalog } = await import('/src/widgets/catalog.ts')
-        const { vt } = await import('/src/i18n.ts')
-        return catalog.map(({ key, title, description, category }) => ({
-          key, title: vt(title), description: vt(description), category: vt(category),
-        }))
-      })
-      for (const { key } of catalog[lang]) {
-        await page.locator(`.catalog-card[data-widget="${key}"] .widget-preview`).screenshot({
-          path: out(`${lang}-${key}.png`), animations: 'disabled',
-        })
-      }
-      for (const key of ['dash-gt', 'radar', 'map', 'fuel-plan', 'rpm']) {
-        await page.locator(`.catalog-card[data-widget="${key}"]`).click()
-        const preview = page.locator('.detail-dialog[open]')
-        await preview.locator('footer button').click()
-        await preview.getByRole('status').waitFor()
-        await preview.locator('header button').click()
-      }
-      await page.locator('.topbar nav button').first().click()
-      await page.locator('.preview-footer button').click()
-      await page.locator('.preview-panel .dash-gt').waitFor()
-      await page.screenshot({ path: out(`${lang}-workspace.png`), animations: 'disabled' })
-      await page.locator('.layout-widgets li').first().locator('button').first().click()
-      await page.locator('.dashboard-settings .layout-grid').waitFor()
-      await page.locator('.dashboard-settings').scrollIntoViewIfNeeded()
-      await page.screenshot({ path: out(`${lang}-builder.png`), animations: 'disabled' })
-      await page.keyboard.press('Escape')
-      await page.locator('.layout-widgets li').nth(1).locator('button').first().click()
-      await page.locator('.offline-editor .widget-inspector summary').click()
-      await page.screenshot({ path: out(`${lang}-inspector.png`), animations: 'disabled' })
-      await page.keyboard.press('Escape')
-      await page.locator('.layout-actions button').first().click()
-      await page.locator('.editor select').filter({ has: page.locator('option[value=grid]') }).selectOption('grid')
-      await page.locator('.guide-grid').first().waitFor()
-      await page.screenshot({ path: out(`${lang}-calibration.png`), animations: 'disabled' })
-      await context.close()
-    }
-    await writeFile(new URL('../test-results/site-catalog.json', import.meta.url), JSON.stringify(catalog), 'utf8')
+await mkdir(new URL('widgets/', media), { recursive: true })
+await mkdir(new URL('../test-results/', import.meta.url), { recursive: true })
+
+async function screenshotHero(lang) {
+  const dashboard = await browser.newPage({ locale: lang, viewport: { width: 1120, height: 750 } })
+  try {
+    await dashboard.goto(origin)
+    await dashboard.evaluate(async (locale) => {
+      const { defaults } = await import('/src/model.ts')
+      const { presetLayout, layoutPresets, makeWidget } = await import('/src/layout-presets.ts')
+      const { setLocale } = await import('/src/i18n.ts')
+      setLocale(locale)
+      const config = defaults()
+      config.locale = locale
+      const layout = presetLayout(layoutPresets.race)
+      layout.extras = [
+        makeWidget('dash-gt', { x: .48, y: .91 }),
+        makeWidget('radar', { x: .83, y: .13 }),
+        makeWidget('map', { x: .12, y: .13 }),
+        makeWidget('fuel-plan', { x: .9, y: .86 }),
+      ]
+      config.layouts.default = layout
+      localStorage.setItem('accoverlay.preview', JSON.stringify({ revision: 1, config }))
+    }, lang)
+    await dashboard.reload()
+    await dashboard.locator('.viewport .dash-gt').waitFor()
+    await dashboard.screenshot({ path: out(lang + '-workspace.jpg'), type: 'jpeg', quality: 88 })
+  } finally {
+    await dashboard.close()
   }
-  if (!process.argv.includes('--stills-only')) {
-    for (const key of movies) {
-      const context = await browser.newContext({
-        locale: 'en-US', viewport: { width: 660, height: 392 },
-        recordVideo: { dir: 'test-results/', size: { width: 660, height: 392 } },
-      })
-      const page = await context.newPage()
-      await page.goto(origin)
-      await page.locator('.topbar nav button').nth(1).click()
-      await page.addStyleTag({ content: `
-        .detail-dialog[open] { position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none; border:0; border-radius:0; }
-        .detail-dialog .expanded-preview { min-height:254px; height:254px; }
-        .detail-dialog .widget-description { padding:8px 15px 0; }
-        .detail-dialog .dialog-footer button, .detail-dialog .dialog-header button { visibility:hidden; }
-      ` })
-      await page.locator(`.catalog-card[data-widget="${key}"]`).click()
-      await page.locator('.expanded-preview').waitFor()
-      await page.screenshot({ path: out(`${key}-poster.png`), animations: 'disabled' })
-      await setTimeout(5_500)
-      const video = page.video()
-      await context.close()
-      await video.saveAs(out(`${key}.webm`))
-      await video.delete()
+}
+
+async function fixture() {
+  const page = await browser.newPage({ viewport: { width, height } })
+  await page.goto(new URL('/scripts/widget-capture.html', origin).href)
+  await page.addStyleTag({ content: '.capture-tile { width: 400px; height: 232px; } html,body { overflow: hidden; }' })
+  await page.waitForFunction(() => window.ovelairCapture !== undefined)
+  return page
+}
+
+async function renderClip(page, lang, key) {
+  const stem = 'widgets/' + lang + '-' + key
+  await page.evaluate(async ({ lang, key }) => {
+    const capture = window.ovelairCapture
+    await capture.open(key, lang)
+    await capture.draw(0)
+  }, { lang, key })
+  await page.locator('.capture-tile').waitFor()
+  await page.screenshot({ path: out(stem + '.jpg'), type: 'jpeg', quality: 89 })
+
+  const encoder = spawn(ffmpeg, [
+    '-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps),
+    '-c:v', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '22',
+    '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out(stem + '.mp4'),
+  ], { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true })
+  let errors = ''
+  encoder.stderr.on('data', (chunk) => { errors += chunk })
+  const closed = once(encoder, 'close')
+  encoder.stdin.on('error', () => {}) // The exit code below includes the encoder's error.
+  try {
+    for (let i = 0; i < frames && !encoder.stdin.destroyed; i++) {
+      await page.evaluate((ms) => window.ovelairCapture.draw(ms), i * 1000 / fps)
+      const frame = await page.screenshot({ type: 'jpeg', quality: 92 })
+      if (!encoder.stdin.destroyed)
+        await new Promise((done) => encoder.stdin.write(frame, done))
     }
-    const context = await browser.newContext({
-      locale: 'en-US', viewport: { width: 950, height: 660 },
-      recordVideo: { dir: 'test-results/', size: { width: 660, height: 458 } },
-    })
-    const page = await context.newPage()
-    await page.goto(origin)
-    await page.getByRole('button', { name: 'Set up HUD', exact: true }).click()
-    await page.getByRole('button', { name: 'Add widget', exact: true }).click()
-    await page.locator('.catalog-card[data-widget=dash-custom]').click()
-    await page.getByRole('button', { name: 'Add to HUD' }).click()
-    const builder = page.locator('.dashboard-settings')
-    await builder.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: out('builder-poster.png'), animations: 'disabled' })
-    await builder.getByLabel('Field to add').selectOption('rpm')
-    await builder.getByRole('button', { name: 'Add field' }).click()
-    await setTimeout(950)
-    await builder.getByRole('button', { name: 'Tachometer' }).focus()
-    await page.keyboard.press('ArrowRight')
-    await setTimeout(950)
-    await builder.getByLabel('Field width').selectOption('2')
-    await setTimeout(2400)
-    const video = page.video()
-    await context.close()
-    await video.saveAs(out('builder.webm'))
-    await video.delete()
+  } finally {
+    encoder.stdin.end()
+    const [code] = await closed
+    if (code !== 0) throw Error(stem + ' encoder failed: ' + errors)
+  }
+}
+
+try {
+  if (!skipHero) await Promise.all(languages.map(screenshotHero))
+  if (!heroOnly) {
+    const page = await fixture()
+    const entries = await page.evaluate((languages) => {
+      const { entries } = window.ovelairCapture
+      return Object.fromEntries(languages.map((lang) => [lang, entries(lang)]))
+    }, languages)
+    await page.close()
+    await writeFile(new URL('../test-results/site-catalog.json', import.meta.url), JSON.stringify(entries), 'utf8')
+    const jobs = languages.flatMap((lang) =>
+      entries[lang].filter(({ key }) => accepted.length === 0 || accepted.includes(key)).map(({ key }) => ({ lang, key })),
+    )
+    if (jobs.length === 0) throw Error('No matching widgets: ' + accepted.join(', '))
+    await Promise.all(Array.from({ length: Math.min(5, jobs.length) }, async () => {
+      const page = await fixture()
+      try {
+        for (let job = jobs.shift(); job; job = jobs.shift()) {
+          await renderClip(page, job.lang, job.key)
+          console.log(job.lang, job.key)
+        }
+      } finally {
+        await page.close()
+      }
+    }))
   }
 } finally {
   await browser.close()

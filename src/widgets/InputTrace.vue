@@ -46,7 +46,7 @@ watch(
 const span = computed(() => props.seconds * 1000)
 const time = computed(() => samples.value.at(-1)?.time ?? props.data.sampleMs ?? 0)
 const visible = computed(() => {
-  if (props.data.phase === 'demo' && samples.value.length < 2) {
+  if (props.data.phase === 'demo') {
     return Array.from({ length: Math.ceil(span.value / 120) + 1 }, (_, i) => {
       const at = time.value - span.value + i * 120
       return probe(demoData((at + 112_000) % 112_000), at)

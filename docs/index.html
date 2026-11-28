@@ -3,45 +3,388 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ACC Ovelair · Free Windows beta</title>
-  <meta name="description" content="Build a HUD for Assetto Corsa Competizione. See the cars beside you, judge car width from the cockpit and place the telemetry you want.">
+  <title>ACC Ovelair · HUD for Assetto Corsa Competizione</title>
+  <meta name="description" content="A Windows HUD for Assetto Corsa Competizione.">
   <link rel="canonical" href="https://mr-lexus.github.io/ACCOvelair/">
   <link rel="alternate" hreflang="en" href="https://mr-lexus.github.io/ACCOvelair/">
   <link rel="alternate" hreflang="ru" href="https://mr-lexus.github.io/ACCOvelair/ru/">
   <link rel="icon" href="./media/mark.png">
   <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./catalog.js"></script>
 </head>
 <body>
   <header class="site-head"><div class="wrap">
-    <a class="wordmark" href="./"><img src="./media/mark.png" alt="">ACC Ovelair</a>
-    <nav><a href="#start">Quick start</a><a href="#widgets">Widget library</a><a href="ru/" lang="ru" hreflang="ru">Русский</a></nav>
+    <a class="wordmark" href="./"><img src="./media/mark.png" width="32" height="32" alt="">ACC Ovelair</a>
+    <nav aria-label="Site sections">
+      <a href="#widgets">Widgets</a><a href="#start">Help</a>
+      <a class="language" href="./ru/" lang="ru" hreflang="ru">RU</a>
+    </nav>
   </div></header>
   <main>
     <div class="hero wrap">
-      <div><div class="eyebrow">Free Windows beta · v0.3.0-beta.1</div><h1>The right data in your line of sight.</h1><p class="lead">Build a HUD for Assetto Corsa Competizione. See the cars beside you, judge car width from the cockpit and place the telemetry you want.</p>
-        <div class="actions"><a class="cta" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.3.0-beta.1/ACC-Ovelair_0.3.0_x64-setup.exe">Download for Windows</a><a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.3.0-beta.1">Release notes</a></div>
-        <p class="meta">Windows x64 · English and Russian</p>
+      <div class="hero-copy">
+        <h1>ACC Ovelair</h1><p>A Windows HUD for Assetto Corsa Competizione.</p>
+        <a class="download" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.3.1-beta.1/ACC-Ovelair_0.3.1_x64-setup.exe">Download for Windows <span aria-hidden="true">↓</span></a>
+        <p class="platform">x64 · <a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.3.1-beta.1">0.3.1-beta.1</a></p>
       </div>
-      <figure class="hero-shot"><img src="./media/en-workspace.png" width="1200" height="840" alt="A custom HUD in ACC Ovelair’s demo mode."><figcaption>A custom HUD in ACC Ovelair’s demo mode.</figcaption></figure>
+      <img class="hero-shot" src="./media/en-workspace.jpg" width="1120" height="750" alt="ACC Ovelair layout with a GT dashboard, radar, and track map" fetchpriority="high">
     </div>
-    <section id="start" class="block"><div class="wrap">
-      <h2>Quick start</h2><ol class="steps"><li><h3>Install</h3><p>Run the Windows x64 installer and open ACC Ovelair. Microsoft Edge WebView2 Runtime is required.</p></li><li><h3>Place your widgets</h3><p>Pick a layout or start with an empty one. Choose Set up HUD, add widgets, drag them into place and save.</p></li><li><h3>Go on track</h3><p>Run ACC in borderless or windowed mode and enter a session. ACC Ovelair connects automatically and follows the game window.</p></li></ol>
+    <section id="widgets" class="catalog-section" aria-labelledby="catalog-heading"><div class="wrap">
+      <div class="catalog-head">
+        <h2 id="catalog-heading">Widgets</h2>
+        <div class="filters" hidden>
+          <label><span class="sr-only">Find a widget</span><input type="search" id="widget-search" placeholder="Find a widget" autocomplete="off" aria-controls="widget-list"></label>
+          <label><span class="sr-only">Widget category</span><select id="widget-category" aria-controls="widget-list"><option value="">All categories</option><option value="Габариты и помощь">Car guides and assists</option><option value="Управление">Controls</option><option value="Состояние машины">Car condition</option><option value="Темп">Pace</option><option value="Гонка">Race</option><option value="Топливо и условия">Fuel and conditions</option><option value="Панели">Dashboards</option></select></label>
+          <button class="reset" type="button" id="reset-filters" disabled>Reset</button>
+          <output id="widget-count" aria-live="polite" for="widget-search widget-category">42</output>
+        </div>
+      </div>
+      <p id="empty-results" hidden>No widgets found. Try a different search or category.</p>
+      <ul id="widget-list" class="widget-list"><li class="widget" data-key="radar" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Car radar">
+    <img src="./media/widgets/en-radar.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-radar.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Car radar</h3><p>Nearby cars plotted around your own car.</p></div>
+</li>
+<li class="widget" data-key="rpm" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Tachometer">
+    <img src="./media/widgets/en-rpm.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-rpm.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Tachometer</h3><p>The rev bar lights up at your chosen percentage of maximum RPM.</p></div>
+</li>
+<li class="widget" data-key="dash-gt" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · GT dashboard">
+    <img src="./media/widgets/en-dash-gt.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-gt.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>GT dashboard</h3><p>A large gear display, speed and rev bar in one editable panel.</p></div>
+</li>
+<li class="widget" data-key="inputs" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Pedal trace">
+    <img src="./media/widgets/en-inputs.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-inputs.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Pedal trace</h3><p>See recent pedal inputs with optional markers for TC and ABS events.</p></div>
+</li>
+<li class="widget" data-key="assist" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · TC and ABS">
+    <img src="./media/widgets/en-assist.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-assist.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>TC and ABS</h3><p>Shows when either assist intervenes. Use one shared light or position them separately.</p></div>
+</li>
+<li class="widget" data-key="grid" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Perspective grid">
+    <img src="./media/widgets/en-grid.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-grid.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Perspective grid</h3><p>Gauge car width at different distances. Align the two lines from your cockpit view.</p></div>
+</li>
+<li class="widget" data-key="gates" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Gates">
+    <img src="./media/widgets/en-gates.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-gates.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Gates</h3><p>Use two marks to judge whether the car will fit through a gap.</p></div>
+</li>
+<li class="widget" data-key="markers" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Free markers">
+    <img src="./media/widgets/en-markers.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-markers.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Free markers</h3><p>Place points and lines wherever you need a reference.</p></div>
+</li>
+<li class="widget" data-key="speed" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Speed">
+    <img src="./media/widgets/en-speed.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-speed.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Speed</h3><p>A large speed readout in your chosen units.</p></div>
+</li>
+<li class="widget" data-key="gear" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Gear">
+    <img src="./media/widgets/en-gear.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-gear.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Gear</h3><p>Current gear, with N for neutral and R for reverse.</p></div>
+</li>
+<li class="widget" data-key="pedals" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Pedal bars">
+    <img src="./media/widgets/en-pedals.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-pedals.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Pedal bars</h3><p>Live throttle, brake and clutch position.</p></div>
+</li>
+<li class="widget" data-key="steering" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Steering input">
+    <img src="./media/widgets/en-steering.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-steering.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Steering input</h3><p>Shows steering direction and amount on the ACC input scale.</p></div>
+</li>
+<li class="widget" data-key="pressure" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Tyre pressures">
+    <img src="./media/widgets/en-pressure.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-pressure.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Tyre pressures</h3><p>Four tyre pressures with optional thresholds for low and high readings.</p></div>
+</li>
+<li class="widget" data-key="tyre-temp" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Tyre core temperatures">
+    <img src="./media/widgets/en-tyre-temp.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-tyre-temp.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Tyre core temperatures</h3><p>Compare the four tyre core temperatures after a few laps.</p></div>
+</li>
+<li class="widget" data-key="brake-temp" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Brake temperatures">
+    <img src="./media/widgets/en-brake-temp.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-brake-temp.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Brake temperatures</h3><p>Brake disc temperatures at each wheel.</p></div>
+</li>
+<li class="widget" data-key="suspension" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Suspension travel">
+    <img src="./media/widgets/en-suspension.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-suspension.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Suspension travel</h3><p>Suspension travel at each wheel in millimetres.</p></div>
+</li>
+<li class="widget" data-key="wheel-slip" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Wheel slip">
+    <img src="./media/widgets/en-wheel-slip.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-wheel-slip.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Wheel slip</h3><p>Longitudinal slip at each wheel as a percentage.</p></div>
+</li>
+<li class="widget" data-key="coolant" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Coolant temperature">
+    <img src="./media/widgets/en-coolant.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-coolant.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Coolant temperature</h3><p>Engine coolant temperature.</p></div>
+</li>
+<li class="widget" data-key="brake-life" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Pads and discs">
+    <img src="./media/widgets/en-brake-life.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-brake-life.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Pads and discs</h3><p>Reported pad or disc thickness at each wheel in millimetres.</p></div>
+</li>
+<li class="widget" data-key="tyre-sets" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Tyre sets">
+    <img src="./media/widgets/en-tyre-sets.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-tyre-sets.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Tyre sets</h3><p>Fitted tyre set and the set selected for the next pit stop.</p></div>
+</li>
+<li class="widget" data-key="electronics" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Electronics settings">
+    <img src="./media/widgets/en-electronics.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-electronics.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Electronics settings</h3><p>Selected TC, TC Cut, ABS and engine map settings.</p></div>
+</li>
+<li class="widget" data-key="damage" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Damage">
+    <img src="./media/widgets/en-damage.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-damage.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Damage</h3><p>See where ACC reports damage on the car.</p></div>
+</li>
+<li class="widget" data-key="delta" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Lap delta">
+    <img src="./media/widgets/en-delta.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-delta.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Lap delta</h3><p>See time gained or lost against your ACC reference lap.</p></div>
+</li>
+<li class="widget" data-key="lap-times" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Lap times">
+    <img src="./media/widgets/en-lap-times.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-lap-times.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Lap times</h3><p>Current, last and best lap in one compact table.</p></div>
+</li>
+<li class="widget" data-key="sector" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Last sector">
+    <img src="./media/widgets/en-sector.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-sector.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Last sector</h3><p>Last completed sector time and current sector number.</p></div>
+</li>
+<li class="widget" data-key="lap" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Lap number and validity">
+    <img src="./media/widgets/en-lap.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-lap.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Lap number and validity</h3><p>Current lap number with a warning when ACC invalidates the lap.</p></div>
+</li>
+<li class="widget" data-key="progress" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Lap progress">
+    <img src="./media/widgets/en-progress.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-progress.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Lap progress</h3><p>Your progress from the start to the end of the lap.</p></div>
+</li>
+<li class="widget" data-key="position" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Position and gaps">
+    <img src="./media/widgets/en-position.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-position.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Position and gaps</h3><p>Position and gaps to the cars ahead and behind as reported by ACC.</p></div>
+</li>
+<li class="widget" data-key="session" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Session timer">
+    <img src="./media/widgets/en-session.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-session.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Session timer</h3><p>Time remaining in ACC. An untimed practice session displays a dash.</p></div>
+</li>
+<li class="widget" data-key="flags" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Flags">
+    <img src="./media/widgets/en-flags.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-flags.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Flags</h3><p>The current flag reported by ACC.</p></div>
+</li>
+<li class="widget" data-key="pit-limiter" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Pit limiter">
+    <img src="./media/widgets/en-pit-limiter.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-pit-limiter.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Pit limiter</h3><p>Limiter status and a warning if it is off in the pit lane.</p></div>
+</li>
+<li class="widget" data-key="mandatory-pits" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Mandatory stops">
+    <img src="./media/widgets/en-mandatory-pits.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-mandatory-pits.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Mandatory stops</h3><p>Number of required pit stops still to make.</p></div>
+</li>
+<li class="widget" data-key="map" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Track map">
+    <img src="./media/widgets/en-map.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-map.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Track map</h3><p>Draws the track after a complete valid lap and marks you and nearby cars.</p></div>
+</li>
+<li class="widget" data-key="fuel" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Fuel remaining">
+    <img src="./media/widgets/en-fuel.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-fuel.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Fuel remaining</h3><p>Fuel remaining in litres, with an optional low fuel warning.</p></div>
+</li>
+<li class="widget" data-key="fuel-estimate" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Fuel use and laps remaining">
+    <img src="./media/widgets/en-fuel-estimate.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-fuel-estimate.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Fuel use and laps remaining</h3><p>Average fuel use and ACC’s estimate of how many laps you can run.</p></div>
+</li>
+<li class="widget" data-key="fuel-plan" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Fuel plan">
+    <img src="./media/widgets/en-fuel-plan.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-fuel-plan.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Fuel plan</h3><p>Estimate how much fuel to add for a chosen number of laps and a reserve.</p></div>
+</li>
+<li class="widget" data-key="conditions" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Track and weather">
+    <img src="./media/widgets/en-conditions.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-conditions.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Track and weather</h3><p>Air and track temperatures, grip and rain intensity.</p></div>
+</li>
+<li class="widget" data-key="dash-compact" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Compact instruments">
+    <img src="./media/widgets/en-dash-compact.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-compact.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Compact instruments</h3><p>Speed, gear and RPM in a slim horizontal panel.</p></div>
+</li>
+<li class="widget" data-key="dash-practice" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Practice dashboard">
+    <img src="./media/widgets/en-dash-practice.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-practice.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Practice dashboard</h3><p>Pedal history, steering input and lap delta.</p></div>
+</li>
+<li class="widget" data-key="dash-tyres" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Tyres and brakes">
+    <img src="./media/widgets/en-dash-tyres.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-tyres.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Tyres and brakes</h3><p>Tyre pressures, tyre temperatures and brake temperatures in one place.</p></div>
+</li>
+<li class="widget" data-key="dash-race" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Race dashboard">
+    <img src="./media/widgets/en-dash-race.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-race.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Race dashboard</h3><p>Position, session time, fuel and flags in an editable panel.</p></div>
+</li>
+<li class="widget" data-key="dash-custom" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Animation · Blank dashboard">
+    <img src="./media/widgets/en-dash-custom.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="./media/widgets/en-dash-custom.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Blank dashboard</h3><p>Build a panel from widgets and size each field on the grid.</p></div>
+</li></ul>
     </div></section>
-    <section class="block demos"><div class="wrap">
-      <h2>See the widgets in motion</h2><p class="copy">These short recordings use the app’s built-in demo telemetry.</p><div class="videos"><figure><video controls playsinline preload="none" poster="./media/radar-poster.png" aria-label="Car radar"><source src="./media/radar.webm" type="video/webm"></video><figcaption><strong>Car radar</strong> Nearby cars move relative to your own car.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/rpm-poster.png" aria-label="Tachometer"><source src="./media/rpm.webm" type="video/webm"></video><figcaption><strong>Tachometer</strong> The rev bar responds to engine speed and the shift threshold.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/inputs-poster.png" aria-label="Pedal trace"><source src="./media/inputs.webm" type="video/webm"></video><figcaption><strong>Pedal trace</strong> Watch throttle and brake inputs over time.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/assist-poster.png" aria-label="TC and ABS"><source src="./media/assist.webm" type="video/webm"></video><figcaption><strong>TC and ABS</strong> The lights show simulated TC and ABS events.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/map-poster.png" aria-label="Track map"><source src="./media/map.webm" type="video/webm"></video><figcaption><strong>Track map</strong> See the player and other cars on the track diagram.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/dash-gt-poster.png" aria-label="GT dashboard"><source src="./media/dash-gt.webm" type="video/webm"></video><figcaption><strong>GT dashboard</strong> Revs, gear, speed and electronics in one panel.</figcaption></figure><figure><video controls playsinline preload="none" poster="./media/builder-poster.png" aria-label="Dashboard builder"><source src="./media/builder.webm" type="video/webm"></video><figcaption><strong>Dashboard builder</strong> Add a field, move it on the grid and adjust the span.</figcaption></figure></div>
-    </div></section>
-    <section class="block"><div class="wrap">
-      <h2>Make a panel your own</h2><p class="copy">Start with a GT or compact dashboard, or choose a panel for practice, tyres or racing. Rearrange the fields, adjust their settings or build a panel from an empty grid.</p><div class="gallery"><figure><img src="./media/en-builder.png" width="1200" height="840" loading="lazy" alt="Dashboard builder"><figcaption>Dashboard builder</figcaption></figure><figure><img src="./media/en-calibration.png" width="1200" height="840" loading="lazy" alt="Car-width calibration in demo mode"><figcaption>Car-width calibration in demo mode</figcaption></figure><figure><img src="./media/en-catalog.png" width="1200" height="840" loading="lazy" alt="Widget catalog"><figcaption>Widget catalog</figcaption></figure><figure><img src="./media/en-inspector.png" width="1200" height="840" loading="lazy" alt="Radar settings"><figcaption>Radar settings</figcaption></figure></div>
-    </div></section>
-    <section id="widgets" class="block library"><div class="wrap">
-      <h2>Widget library</h2><p class="copy">The full beta catalog. Each preview was captured in ACC Ovelair.</p><details><summary>Car guides and assists <span>4</span></summary><ul class="widgets"><li><img src="./media/en-assist.png" alt="" loading="lazy"><div><strong>TC and ABS</strong><p>Shows when either assist intervenes. Use one shared light or position them separately.</p></div></li><li><img src="./media/en-grid.png" alt="" loading="lazy"><div><strong>Perspective grid</strong><p>Gauge car width at different distances. Align the two lines from your cockpit view.</p></div></li><li><img src="./media/en-gates.png" alt="" loading="lazy"><div><strong>Gates</strong><p>Use two marks to judge whether the car will fit through a gap.</p></div></li><li><img src="./media/en-markers.png" alt="" loading="lazy"><div><strong>Free markers</strong><p>Place points and lines wherever you need a reference.</p></div></li></ul></details><details><summary>Controls <span>6</span></summary><ul class="widgets"><li><img src="./media/en-speed.png" alt="" loading="lazy"><div><strong>Speed</strong><p>A large speed readout in your chosen units.</p></div></li><li><img src="./media/en-gear.png" alt="" loading="lazy"><div><strong>Gear</strong><p>Current gear, with N for neutral and R for reverse.</p></div></li><li><img src="./media/en-rpm.png" alt="" loading="lazy"><div><strong>Tachometer</strong><p>The rev bar lights up at your chosen percentage of maximum RPM.</p></div></li><li><img src="./media/en-pedals.png" alt="" loading="lazy"><div><strong>Pedal bars</strong><p>Live throttle, brake and clutch position.</p></div></li><li><img src="./media/en-inputs.png" alt="" loading="lazy"><div><strong>Pedal trace</strong><p>See recent pedal inputs with optional markers for TC and ABS events.</p></div></li><li><img src="./media/en-steering.png" alt="" loading="lazy"><div><strong>Steering input</strong><p>Shows steering direction and amount on the ACC input scale.</p></div></li></ul></details><details><summary>Car condition <span>10</span></summary><ul class="widgets"><li><img src="./media/en-pressure.png" alt="" loading="lazy"><div><strong>Tyre pressures</strong><p>Four tyre pressures with optional thresholds for low and high readings.</p></div></li><li><img src="./media/en-tyre-temp.png" alt="" loading="lazy"><div><strong>Tyre core temperatures</strong><p>Compare the four tyre core temperatures after a few laps.</p></div></li><li><img src="./media/en-brake-temp.png" alt="" loading="lazy"><div><strong>Brake temperatures</strong><p>Brake disc temperatures at each wheel.</p></div></li><li><img src="./media/en-suspension.png" alt="" loading="lazy"><div><strong>Suspension travel</strong><p>Suspension travel at each wheel in millimetres.</p></div></li><li><img src="./media/en-wheel-slip.png" alt="" loading="lazy"><div><strong>Wheel slip</strong><p>Longitudinal slip at each wheel as a percentage.</p></div></li><li><img src="./media/en-coolant.png" alt="" loading="lazy"><div><strong>Coolant temperature</strong><p>Engine coolant temperature.</p></div></li><li><img src="./media/en-brake-life.png" alt="" loading="lazy"><div><strong>Pads and discs</strong><p>Reported pad or disc thickness at each wheel in millimetres.</p></div></li><li><img src="./media/en-tyre-sets.png" alt="" loading="lazy"><div><strong>Tyre sets</strong><p>Fitted tyre set and the set selected for the next pit stop.</p></div></li><li><img src="./media/en-electronics.png" alt="" loading="lazy"><div><strong>Electronics settings</strong><p>Selected TC, TC Cut, ABS and engine map settings.</p></div></li><li><img src="./media/en-damage.png" alt="" loading="lazy"><div><strong>Damage</strong><p>See where ACC reports damage on the car.</p></div></li></ul></details><details><summary>Pace <span>5</span></summary><ul class="widgets"><li><img src="./media/en-delta.png" alt="" loading="lazy"><div><strong>Lap delta</strong><p>See time gained or lost against your ACC reference lap.</p></div></li><li><img src="./media/en-lap-times.png" alt="" loading="lazy"><div><strong>Lap times</strong><p>Current, last and best lap in one compact table.</p></div></li><li><img src="./media/en-sector.png" alt="" loading="lazy"><div><strong>Last sector</strong><p>Last completed sector time and current sector number.</p></div></li><li><img src="./media/en-lap.png" alt="" loading="lazy"><div><strong>Lap number and validity</strong><p>Current lap number with a warning when ACC invalidates the lap.</p></div></li><li><img src="./media/en-progress.png" alt="" loading="lazy"><div><strong>Lap progress</strong><p>Your progress from the start to the end of the lap.</p></div></li></ul></details><details><summary>Race <span>7</span></summary><ul class="widgets"><li><img src="./media/en-position.png" alt="" loading="lazy"><div><strong>Position and gaps</strong><p>Position and gaps to the cars ahead and behind as reported by ACC.</p></div></li><li><img src="./media/en-session.png" alt="" loading="lazy"><div><strong>Session timer</strong><p>Time remaining in ACC. An untimed practice session displays a dash.</p></div></li><li><img src="./media/en-flags.png" alt="" loading="lazy"><div><strong>Flags</strong><p>The current flag reported by ACC.</p></div></li><li><img src="./media/en-pit-limiter.png" alt="" loading="lazy"><div><strong>Pit limiter</strong><p>Limiter status and a warning if it is off in the pit lane.</p></div></li><li><img src="./media/en-mandatory-pits.png" alt="" loading="lazy"><div><strong>Mandatory stops</strong><p>Number of required pit stops still to make.</p></div></li><li><img src="./media/en-radar.png" alt="" loading="lazy"><div><strong>Car radar</strong><p>Nearby cars plotted around your own car.</p></div></li><li><img src="./media/en-map.png" alt="" loading="lazy"><div><strong>Track map</strong><p>Draws the track after a complete valid lap and marks you and nearby cars.</p></div></li></ul></details><details><summary>Fuel and conditions <span>4</span></summary><ul class="widgets"><li><img src="./media/en-fuel.png" alt="" loading="lazy"><div><strong>Fuel remaining</strong><p>Fuel remaining in litres, with an optional low fuel warning.</p></div></li><li><img src="./media/en-fuel-estimate.png" alt="" loading="lazy"><div><strong>Fuel use and laps remaining</strong><p>Average fuel use and ACC’s estimate of how many laps you can run.</p></div></li><li><img src="./media/en-fuel-plan.png" alt="" loading="lazy"><div><strong>Fuel plan</strong><p>Estimate how much fuel to add for a chosen number of laps and a reserve.</p></div></li><li><img src="./media/en-conditions.png" alt="" loading="lazy"><div><strong>Track and weather</strong><p>Air and track temperatures, grip and rain intensity.</p></div></li></ul></details><details><summary>Dashboards <span>6</span></summary><ul class="widgets"><li><img src="./media/en-dash-gt.png" alt="" loading="lazy"><div><strong>GT dashboard</strong><p>A large gear display, speed and rev bar in one editable panel.</p></div></li><li><img src="./media/en-dash-compact.png" alt="" loading="lazy"><div><strong>Compact instruments</strong><p>Speed, gear and RPM in a slim horizontal panel.</p></div></li><li><img src="./media/en-dash-practice.png" alt="" loading="lazy"><div><strong>Practice dashboard</strong><p>Pedal history, steering input and lap delta.</p></div></li><li><img src="./media/en-dash-tyres.png" alt="" loading="lazy"><div><strong>Tyres and brakes</strong><p>Tyre pressures, tyre temperatures and brake temperatures in one place.</p></div></li><li><img src="./media/en-dash-race.png" alt="" loading="lazy"><div><strong>Race dashboard</strong><p>Position, session time, fuel and flags in an editable panel.</p></div></li><li><img src="./media/en-dash-custom.png" alt="" loading="lazy"><div><strong>Blank dashboard</strong><p>Build a panel from widgets and size each field on the grid.</p></div></li></ul></details>
-    </div></section>
-    <section class="block"><div class="wrap usage">
-      <div><h2>Requirements and controls</h2><ul><li>Windows x64 and Microsoft Edge WebView2 Runtime.</li><li>Assetto Corsa Competizione on one game monitor, including ultrawide. Use borderless or windowed mode.</li><li><kbd>Ctrl+Shift+F10</kbd> opens the in-game editor. <kbd>Ctrl+Shift+F9</kbd> toggles the HUD. Change either shortcut in Settings.</li></ul></div>
-      <div class="faq"><h2>On track</h2><details><summary>Why is the overlay hidden?</summary><p>Enter a session and bring the game window to the foreground. The HUD hides while ACC is minimized or another app is active.</p></details><details><summary>When does the map appear?</summary><p>Complete a full valid lap after connecting. Stay out of the pit lane during that lap.</p></details><details><summary>How do I calibrate the guides?</summary><p>Park on a straight and open the in-game editor. Choose Perspective grid, Gates or Free markers, adjust them from your cockpit view and save.</p></details><details><summary>How can I report a bug?</summary><p>Open an issue with your ACC and Windows versions, the widget involved and what you saw.</p></details><p><a href="https://github.com/mr-lexus/ACCOvelair/issues">Report a bug</a></p></div>
+    <section id="start" class="help-section"><div class="wrap help-grid">
+      <div><h2>Quick start</h2><ol class="steps"><li><h3>Install</h3><p>Run the Windows x64 installer. ACC Ovelair needs Microsoft Edge WebView2 Runtime.</p></li><li><h3>Set up the HUD</h3><p>Choose a layout, select Set up HUD, add the instruments you want, and save.</p></li><li><h3>Open ACC</h3><p>Launch the game in windowed or borderless mode and enter a session.</p></li></ol></div>
+      <div class="faq"><h2>Frequently asked questions</h2><details><summary>What are the keyboard shortcuts?</summary><p>Ctrl+Shift+F10 opens the overlay editor. Ctrl+Shift+F9 toggles HUD visibility. Both shortcuts can be changed in Settings.</p></details><details><summary>Why is the HUD hidden?</summary><p>Enter a session and switch to ACC. The HUD hides when the game is minimized or another window is active.</p></details><details><summary>When does the track map appear?</summary><p>Complete one valid lap after connecting, without entering the pits.</p></details><details><summary>How do I set up guides?</summary><p>Stop on a straight, open the overlay editor, and select Calibration. Adjust the guides from the cockpit.</p></details>
+        <p><a href="https://github.com/mr-lexus/ACCOvelair/issues">Report a problem</a></p>
+      </div>
     </div></section>
   </main>
-  <footer><div class="wrap"><span>Free community project for Assetto Corsa Competizione.</span><nav>
+  <footer><div class="wrap"><span>ACC Ovelair</span><nav aria-label="Project">
     <a href="https://github.com/mr-lexus/ACCOvelair">GitHub</a><a href="https://github.com/mr-lexus/ACCOvelair/blob/main/LICENSE">Apache-2.0</a>
   </nav></div></footer>
 </body>

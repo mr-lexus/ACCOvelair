@@ -1,0 +1,66 @@
+import { expect, test, devices } from '@playwright/test'
+
+for (const [language, path] of [['en', '/docs/'], ['ru', '/docs/ru/']] as const) {
+  test('public site catalog and preview playback in ' + language, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const response = await page.goto(path)
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+    const cards = page.locator('.widget')
+    await expect(cards).toHaveCount(42)
+    await expect(page.locator('video[src]')).toHaveCount(0)
+    const category = page.locator('#widget-category')
+    await expect(category.locator('option')).toHaveCount(8)
+    await category.selectOption('Гонка')
+    await expect(cards.filter({ visible: true })).toHaveCount(7)
+    await page.getByRole('searchbox').fill(language === 'en' ? 'cars plotted' : 'ближайшие машины')
+    await expect(cards.filter({ visible: true })).toHaveCount(1)
+    const preview = page.locator('[data-key=radar] button')
+    await preview.hover()
+    await expect(preview).toHaveClass(/is-playing/)
+    await expect(page.locator('.is-playing')).toHaveCount(1)
+    await page.getByRole('searchbox').hover()
+    await expect(preview).toHaveAttribute('aria-pressed', 'false')
+    await preview.press('Enter')
+    await expect(preview).toHaveClass(/is-playing/)
+    await preview.press('Escape')
+    await expect(preview).toHaveAttribute('aria-pressed', 'false')
+    await page.getByRole('searchbox').fill('invalid search')
+    await expect(page.locator('#empty-results')).toBeVisible()
+    await page.locator('#reset-filters').click()
+    await expect(cards.filter({ visible: true })).toHaveCount(42)
+    await expect(page.locator('a.download')).toHaveAttribute('href', /github\.com\/.+releases\/download\//)
+    expect(errors).toEqual([])
+  })
+}
+
+test('mobile tap and reduced-motion previews', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })
+  try {
+    const page = await context.newPage()
+    await page.goto('/docs/ru/')
+    await page.getByRole('searchbox').fill('радар')
+    const preview = page.locator('[data-key=radar] button')
+    await preview.tap()
+    await expect(preview).toHaveClass(/is-playing/)
+    await preview.tap()
+    await expect(preview).toHaveAttribute('aria-pressed', 'false')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => innerWidth))
+  } finally {
+    await context.close()
+  }
+  const contextDesktop = await browser.newContext({ reducedMotion: 'reduce' })
+  try {
+    const page = await contextDesktop.newPage()
+    await page.goto('/docs/')
+    await page.getByRole('searchbox').fill('tachometer')
+    const preview = page.locator('[data-key=rpm] button')
+    await preview.hover()
+    await expect(preview.locator('video')).not.toHaveAttribute('src', /.+/)
+    await preview.press('Space')
+    await expect(preview).toHaveClass(/is-playing/)
+  } finally {
+    await contextDesktop.close()
+  }
+})

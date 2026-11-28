@@ -1,0 +1,108 @@
+import { createApp, h, nextTick, ref, shallowRef } from 'vue'
+import { setLocale, vt, type Locale } from '../src/i18n'
+import WidgetPreview from '../src/WidgetPreview.vue'
+import { makeWidget } from '../src/layout-presets'
+import { catalog } from '../src/widgets/catalog'
+import { addDashboardCell } from '../src/widgets/dashboard'
+import { demoData } from '../src/widgets/demo'
+import { defaultUnits } from '../src/widgets/telemetry-types'
+import '../src/style.css'
+import '../src/workspace.css'
+import '../src/console.css'
+import '../src/widgets/hud-theme.css'
+
+const key = ref('')
+const widget = shallowRef<ReturnType<typeof makeWidget>>()
+const telemetry = shallowRef(demoData())
+const nudge = ref(0)
+createApp({
+  render: () => key.value ? h(WidgetPreview, {
+    class: 'expanded-preview capture-tile', key: key.value,
+    widgetKey: key.value, sampleWidget: widget.value, guideNudge: nudge.value,
+    units: defaultUnits, data: telemetry.value, theme: 'gt90',
+  }) : null,
+}).mount('#capture')
+
+function entries(lang: Locale) {
+  setLocale(lang)
+  return catalog.map(({ key, title, description, category }) => ({
+    key, title: vt(title), description: vt(description), category, categoryName: vt(category),
+  }))
+}
+
+async function open(id: string, lang: Locale) {
+  setLocale(lang)
+  key.value = id
+  widget.value = makeWidget(id, { x: .5, y: .5 })
+  await nextTick()
+}
+
+async function draw(ms: number) {
+  const elapsed = (ms + 2100) / 1000
+  const wave = (1 + Math.sin(elapsed * 1.2)) / 2
+  const step = ms >= 1900
+  const frame = demoData(ms + 2100)
+  const sample = frame.sample!
+  switch (key.value) {
+    case 'pressure':
+      sample.pressurePsi = [26.2 + wave * .6, 26.4 + wave * .6, 26.1 + wave * .5, 26.3 + wave * .4]
+      break
+    case 'tyre-temp':
+      sample.tyreTempC = [84 + wave * 3, 86 + wave * 2, 83 + wave * 3, 85 + wave * 2]
+      break
+    case 'brake-life':
+      sample.padMm = step ? [24.9, 25.1, 26, 26.1] : [25, 25.2, 26, 26.1]
+      break
+    case 'tyre-sets':
+      sample.strategyTyreSet = step ? 4 : 3
+      break
+    case 'electronics':
+      sample.tcLevel = step ? 5 : 4
+      sample.tcCut = step ? 3 : 2
+      break
+    case 'damage':
+      sample.damage = step ? [0, 2, 0, 0, 0] : [0, 0, 0, 1, 0]
+      break
+    case 'sector':
+      sample.sector = step ? 3 : 2
+      sample.sectorMs = step ? 31_832 : 32_731
+      break
+    case 'lap':
+      sample.lap = step ? 8 : 7
+      sample.validLap = !step
+      break
+    case 'position':
+      sample.position = step ? 4 : 5
+      break
+    case 'mandatory-pits':
+      sample.mandatoryPits = step ? 0 : 1
+      break
+    case 'pit-limiter':
+      sample.inPitLane = true
+      sample.pitLimiter = !step
+      break
+    case 'fuel':
+    case 'fuel-estimate':
+    case 'fuel-plan':
+      sample.fuelLiters = 24.8 - ms / 5900
+      sample.fuelLaps = 8.8 - ms / 6200
+      break
+    case 'conditions':
+      sample.roadTempC = step ? 33 : 34
+      sample.rain = step ? 'Слабый дождь' : 'Сухо'
+      break
+  }
+  if (key.value === 'dash-custom' && widget.value?.dashboard) {
+    const panel = widget.value
+    const dashboard = { ...panel.dashboard!, cells: [...panel.dashboard!.cells] }
+    if (ms >= 950 && dashboard.cells.length === 0) addDashboardCell(dashboard, 'gear')
+    if (ms >= 1800 && dashboard.cells.length === 1) addDashboardCell(dashboard, 'speed')
+    if (ms >= 2750 && dashboard.cells.length === 2) addDashboardCell(dashboard, 'rpm')
+    widget.value = { ...panel, dashboard }
+  }
+  nudge.value = (wave - .5) * .15
+  telemetry.value = frame
+  await nextTick()
+}
+
+Object.assign(window, { ovelairCapture: { entries, open, draw } })

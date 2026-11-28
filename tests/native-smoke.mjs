@@ -177,6 +177,7 @@ try {
   await hud.getByRole('button', { name: 'Разделить', exact: true }).click()
   await hud.getByRole('button', { name: '+ Точка', exact: true }).click()
   await hud.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await main.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(
     main.getByRole('combobox', { name: 'Индикация TC и ABS' }),
   ).toHaveValue('split')

@@ -3,45 +3,388 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ACC Ovelair · Бесплатная бета для Windows</title>
-  <meta name="description" content="Соберите свой HUD для Assetto Corsa Competizione. Следите за машинами рядом, оценивайте габариты из кокпита и размещайте нужные показания.">
+  <title>ACC Ovelair · HUD для Assetto Corsa Competizione</title>
+  <meta name="description" content="HUD для Assetto Corsa Competizione на Windows.">
   <link rel="canonical" href="https://mr-lexus.github.io/ACCOvelair/ru/">
   <link rel="alternate" hreflang="en" href="https://mr-lexus.github.io/ACCOvelair/">
   <link rel="alternate" hreflang="ru" href="https://mr-lexus.github.io/ACCOvelair/ru/">
   <link rel="icon" href="../media/mark.png">
   <link rel="stylesheet" href="../site.css">
+  <script type="module" src="../catalog.js"></script>
 </head>
 <body>
   <header class="site-head"><div class="wrap">
-    <a class="wordmark" href="./"><img src="../media/mark.png" alt="">ACC Ovelair</a>
-    <nav><a href="#start">Быстрый старт</a><a href="#widgets">Библиотека виджетов</a><a href="../" lang="en" hreflang="en">English</a></nav>
+    <a class="wordmark" href="./"><img src="../media/mark.png" width="32" height="32" alt="">ACC Ovelair</a>
+    <nav aria-label="Разделы сайта">
+      <a href="#widgets">Виджеты</a><a href="#start">Справка</a>
+      <a class="language" href="../" lang="en" hreflang="en">EN</a>
+    </nav>
   </div></header>
   <main>
     <div class="hero wrap">
-      <div><div class="eyebrow">Бесплатная бета для Windows · v0.3.0-beta.1</div><h1>Нужные данные прямо в поле зрения.</h1><p class="lead">Соберите свой HUD для Assetto Corsa Competizione. Следите за машинами рядом, оценивайте габариты из кокпита и размещайте нужные показания.</p>
-        <div class="actions"><a class="cta" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.3.0-beta.1/ACC-Ovelair_0.3.0_x64-setup.exe">Скачать для Windows</a><a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.3.0-beta.1">Что в бете</a></div>
-        <p class="meta">Windows x64 · русский и английский</p>
+      <div class="hero-copy">
+        <h1>ACC Ovelair</h1><p>HUD для Assetto Corsa Competizione на Windows.</p>
+        <a class="download" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.3.1-beta.1/ACC-Ovelair_0.3.1_x64-setup.exe">Скачать для Windows <span aria-hidden="true">↓</span></a>
+        <p class="platform">x64 · <a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.3.1-beta.1">0.3.1-beta.1</a></p>
       </div>
-      <figure class="hero-shot"><img src="../media/ru-workspace.png" width="1200" height="840" alt="Собранная раскладка в деморежиме ACC Ovelair."><figcaption>Собранная раскладка в деморежиме ACC Ovelair.</figcaption></figure>
+      <img class="hero-shot" src="../media/ru-workspace.jpg" width="1120" height="750" alt="Раскладка ACC Ovelair с приборной панелью GT, радаром и картой" fetchpriority="high">
     </div>
-    <section id="start" class="block"><div class="wrap">
-      <h2>Быстрый старт</h2><ol class="steps"><li><h3>Установите</h3><p>Запустите установщик Windows x64 и откройте ACC Ovelair. Для приложения нужен Microsoft Edge WebView2 Runtime.</p></li><li><h3>Расставьте виджеты</h3><p>Выберите готовую или пустую раскладку. Нажмите «Настроить HUD», добавьте виджеты, перетащите их и сохраните.</p></li><li><h3>Выезжайте на трассу</h3><p>Запустите ACC в оконном режиме или без рамки и войдите в сессию. Приложение подключится и будет следовать за окном игры.</p></li></ol>
+    <section id="widgets" class="catalog-section" aria-labelledby="catalog-heading"><div class="wrap">
+      <div class="catalog-head">
+        <h2 id="catalog-heading">Виджеты</h2>
+        <div class="filters" hidden>
+          <label><span class="sr-only">Найти виджет</span><input type="search" id="widget-search" placeholder="Найти виджет" autocomplete="off" aria-controls="widget-list"></label>
+          <label><span class="sr-only">Категория виджетов</span><select id="widget-category" aria-controls="widget-list"><option value="">Все категории</option><option value="Габариты и помощь">Габариты и помощь</option><option value="Управление">Управление</option><option value="Состояние машины">Состояние машины</option><option value="Темп">Темп</option><option value="Гонка">Гонка</option><option value="Топливо и условия">Топливо и условия</option><option value="Панели">Панели</option></select></label>
+          <button class="reset" type="button" id="reset-filters" disabled>Сбросить</button>
+          <output id="widget-count" aria-live="polite" for="widget-search widget-category">42</output>
+        </div>
+      </div>
+      <p id="empty-results" hidden>Виджеты не найдены. Попробуйте изменить поиск или категорию.</p>
+      <ul id="widget-list" class="widget-list"><li class="widget" data-key="radar" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Радар машин">
+    <img src="../media/widgets/ru-radar.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-radar.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Радар машин</h3><p>Ближайшие машины в координатах относительно вашего автомобиля.</p></div>
+</li>
+<li class="widget" data-key="rpm" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Тахометр">
+    <img src="../media/widgets/ru-rpm.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-rpm.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Тахометр</h3><p>Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.</p></div>
+</li>
+<li class="widget" data-key="dash-gt" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Приборы GT">
+    <img src="../media/widgets/ru-dash-gt.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-gt.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Приборы GT</h3><p>Крупная передача, скорость и шкала оборотов в одной редактируемой панели.</p></div>
+</li>
+<li class="widget" data-key="inputs" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · График педалей">
+    <img src="../media/widgets/ru-inputs.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-inputs.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>График педалей</h3><p>Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.</p></div>
+</li>
+<li class="widget" data-key="assist" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · TC и ABS">
+    <img src="../media/widgets/ru-assist.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-assist.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>TC и ABS</h3><p>Показывает, когда электроника вмешивается. Индикаторы можно объединить или развести по экрану.</p></div>
+</li>
+<li class="widget" data-key="grid" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Перспективная сетка">
+    <img src="../media/widgets/ru-grid.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-grid.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Перспективная сетка</h3><p>Помогает оценивать ширину машины на разных дистанциях. Настройте две боковые линии из кокпита.</p></div>
+</li>
+<li class="widget" data-key="gates" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Ворота">
+    <img src="../media/widgets/ru-gates.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-gates.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Ворота</h3><p>Две экранные риски помогают оценить, пройдёт ли машина в свободный просвет.</p></div>
+</li>
+<li class="widget" data-key="markers" data-category="Габариты и помощь">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Свободные метки">
+    <img src="../media/widgets/ru-markers.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-markers.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Свободные метки</h3><p>Поставьте точки и отрезки там, где нужны собственные ориентиры.</p></div>
+</li>
+<li class="widget" data-key="speed" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Скорость">
+    <img src="../media/widgets/ru-speed.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-speed.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Скорость</h3><p>Крупная текущая скорость в единицах из общих настроек.</p></div>
+</li>
+<li class="widget" data-key="gear" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Передача">
+    <img src="../media/widgets/ru-gear.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-gear.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Передача</h3><p>Номер передачи, N для нейтрали и R для заднего хода.</p></div>
+</li>
+<li class="widget" data-key="pedals" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Шкалы педалей">
+    <img src="../media/widgets/ru-pedals.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-pedals.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Шкалы педалей</h3><p>Положение газа, тормоза и сцепления в текущий момент.</p></div>
+</li>
+<li class="widget" data-key="steering" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Положение руля">
+    <img src="../media/widgets/ru-steering.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-steering.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Положение руля</h3><p>Показывает сторону и величину ввода руля в шкале ACC.</p></div>
+</li>
+<li class="widget" data-key="pressure" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Давление шин">
+    <img src="../media/widgets/ru-pressure.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-pressure.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Давление шин</h3><p>Давление по четырём колёсам. Необязательные пороги позволяют выделять отклонения.</p></div>
+</li>
+<li class="widget" data-key="tyre-temp" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Температура ядра шин">
+    <img src="../media/widgets/ru-tyre-temp.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-tyre-temp.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Температура ядра шин</h3><p>Температура ядра каждой шины. Используйте её, чтобы сравнить колёса после нескольких кругов.</p></div>
+</li>
+<li class="widget" data-key="brake-temp" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Температура тормозов">
+    <img src="../media/widgets/ru-brake-temp.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-brake-temp.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Температура тормозов</h3><p>Температура дисков по каждому колесу.</p></div>
+</li>
+<li class="widget" data-key="suspension" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Ход подвески">
+    <img src="../media/widgets/ru-suspension.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-suspension.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Ход подвески</h3><p>Ход подвески по четырём колёсам в миллиметрах.</p></div>
+</li>
+<li class="widget" data-key="wheel-slip" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Проскальзывание колёс">
+    <img src="../media/widgets/ru-wheel-slip.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-wheel-slip.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Проскальзывание колёс</h3><p>Продольное проскальзывание каждого колеса в процентах.</p></div>
+</li>
+<li class="widget" data-key="coolant" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Охлаждающая жидкость">
+    <img src="../media/widgets/ru-coolant.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-coolant.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Охлаждающая жидкость</h3><p>Температура охлаждающей жидкости двигателя.</p></div>
+</li>
+<li class="widget" data-key="brake-life" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Колодки и диски">
+    <img src="../media/widgets/ru-brake-life.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-brake-life.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Колодки и диски</h3><p>Толщина колодок или дисков для каждого колеса в миллиметрах.</p></div>
+</li>
+<li class="widget" data-key="tyre-sets" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Комплекты шин">
+    <img src="../media/widgets/ru-tyre-sets.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-tyre-sets.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Комплекты шин</h3><p>Текущий комплект шин и комплект, выбранный для следующего пит-стопа.</p></div>
+</li>
+<li class="widget" data-key="electronics" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Уровни электроники">
+    <img src="../media/widgets/ru-electronics.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-electronics.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Уровни электроники</h3><p>Выбранные уровни TC, TC Cut, ABS и карта двигателя.</p></div>
+</li>
+<li class="widget" data-key="damage" data-category="Состояние машины">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Повреждения">
+    <img src="../media/widgets/ru-damage.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-damage.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Повреждения</h3><p>Схема показывает зоны, в которых ACC сообщает о повреждении.</p></div>
+</li>
+<li class="widget" data-key="delta" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Дельта круга">
+    <img src="../media/widgets/ru-delta.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-delta.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Дельта круга</h3><p>Показывает, сколько времени выиграно или потеряно относительно круга сравнения ACC.</p></div>
+</li>
+<li class="widget" data-key="lap-times" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Времена кругов">
+    <img src="../media/widgets/ru-lap-times.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-lap-times.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Времена кругов</h3><p>Текущий, последний и лучший круг в одной компактной таблице.</p></div>
+</li>
+<li class="widget" data-key="sector" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Последний сектор">
+    <img src="../media/widgets/ru-sector.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-sector.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Последний сектор</h3><p>Время последнего завершённого сектора и номер текущего сектора.</p></div>
+</li>
+<li class="widget" data-key="lap" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Номер и валидность круга">
+    <img src="../media/widgets/ru-lap.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-lap.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Номер и валидность круга</h3><p>Номер текущего круга. Отдельная подсказка появляется, если ACC сняла время.</p></div>
+</li>
+<li class="widget" data-key="progress" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Прогресс круга">
+    <img src="../media/widgets/ru-progress.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-progress.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Прогресс круга</h3><p>Текущая позиция на гоночном круге по шкале от старта до финиша.</p></div>
+</li>
+<li class="widget" data-key="position" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Позиция и интервалы">
+    <img src="../media/widgets/ru-position.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-position.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Позиция и интервалы</h3><p>Позиция игрока и интервалы до машины впереди и позади по данным ACC.</p></div>
+</li>
+<li class="widget" data-key="session" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Таймер сессии">
+    <img src="../media/widgets/ru-session.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-session.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Таймер сессии</h3><p>Оставшееся время сессии ACC. В бессрочной тренировке показывает прочерк.</p></div>
+</li>
+<li class="widget" data-key="flags" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Флаги">
+    <img src="../media/widgets/ru-flags.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-flags.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Флаги</h3><p>Флаг, который ACC передаёт в текущий момент.</p></div>
+</li>
+<li class="widget" data-key="pit-limiter" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Пит-лимитер">
+    <img src="../media/widgets/ru-pit-limiter.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-pit-limiter.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Пит-лимитер</h3><p>Статус ограничителя и предупреждение, если лимитер выключен на пит-лейне.</p></div>
+</li>
+<li class="widget" data-key="mandatory-pits" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Обязательные пит-стопы">
+    <img src="../media/widgets/ru-mandatory-pits.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-mandatory-pits.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Обязательные пит-стопы</h3><p>Количество обязательных остановок, которые ещё нужно выполнить.</p></div>
+</li>
+<li class="widget" data-key="map" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Мини-карта">
+    <img src="../media/widgets/ru-map.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-map.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Мини-карта</h3><p>Рисует траекторию после полного валидного круга. Отмечает игрока и видимые машины.</p></div>
+</li>
+<li class="widget" data-key="fuel" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Остаток топлива">
+    <img src="../media/widgets/ru-fuel.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-fuel.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Остаток топлива</h3><p>Остаток в литрах. Цвет меняется при достижении заданного порога.</p></div>
+</li>
+<li class="widget" data-key="fuel-estimate" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Расход и запас кругов">
+    <img src="../media/widgets/ru-fuel-estimate.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-fuel-estimate.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Расход и запас кругов</h3><p>Средний расход и приблизительное число оставшихся кругов по оценке ACC.</p></div>
+</li>
+<li class="widget" data-key="fuel-plan" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · План топлива">
+    <img src="../media/widgets/ru-fuel-plan.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-fuel-plan.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>План топлива</h3><p>Оценка дозаправки на выбранное число кругов по расходу ACC с учётом резерва.</p></div>
+</li>
+<li class="widget" data-key="conditions" data-category="Топливо и условия">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Состояние трассы и погода">
+    <img src="../media/widgets/ru-conditions.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-conditions.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Состояние трассы и погода</h3><p>Температура воздуха и асфальта, состояние покрытия и интенсивность дождя.</p></div>
+</li>
+<li class="widget" data-key="dash-compact" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Компактные приборы">
+    <img src="../media/widgets/ru-dash-compact.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-compact.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Компактные приборы</h3><p>Скорость, передача и обороты в узкой горизонтальной панели.</p></div>
+</li>
+<li class="widget" data-key="dash-practice" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Панель тренировки">
+    <img src="../media/widgets/ru-dash-practice.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-practice.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Панель тренировки</h3><p>История педалей, положение руля и дельта круга.</p></div>
+</li>
+<li class="widget" data-key="dash-tyres" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Шины и тормоза">
+    <img src="../media/widgets/ru-dash-tyres.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-tyres.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Шины и тормоза</h3><p>Давление, температуры шин и тормозов в одном блоке.</p></div>
+</li>
+<li class="widget" data-key="dash-race" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Контроль гонки">
+    <img src="../media/widgets/ru-dash-race.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-race.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Контроль гонки</h3><p>Позиция, время сессии, топливо и флаги в редактируемой панели.</p></div>
+</li>
+<li class="widget" data-key="dash-custom" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Пустая панель">
+    <img src="../media/widgets/ru-dash-custom.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-custom.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Пустая панель</h3><p>Соберите свою панель из виджетов и задайте размер каждой ячейки.</p></div>
+</li></ul>
     </div></section>
-    <section class="block demos"><div class="wrap">
-      <h2>Виджеты в движении</h2><p class="copy">Ролики записаны со встроенными демоданными.</p><div class="videos"><figure><video controls playsinline preload="none" poster="../media/radar-poster.png" aria-label="Радар машин"><source src="../media/radar.webm" type="video/webm"></video><figcaption><strong>Радар машин</strong> Машины на радаре движутся относительно вашего автомобиля.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/rpm-poster.png" aria-label="Тахометр"><source src="../media/rpm.webm" type="video/webm"></video><figcaption><strong>Тахометр</strong> Шкала реагирует на обороты двигателя и порог переключения.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/inputs-poster.png" aria-label="График педалей"><source src="../media/inputs.webm" type="video/webm"></video><figcaption><strong>График педалей</strong> Видно, как меняются газ и тормоз на последних секундах.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/assist-poster.png" aria-label="TC и ABS"><source src="../media/assist.webm" type="video/webm"></video><figcaption><strong>TC и ABS</strong> Лампы TC и ABS показывают имитацию вмешательства электроники.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/map-poster.png" aria-label="Мини-карта"><source src="../media/map.webm" type="video/webm"></video><figcaption><strong>Мини-карта</strong> Метки игрока и соперников движутся по контуру трассы.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/dash-gt-poster.png" aria-label="Приборы GT"><source src="../media/dash-gt.webm" type="video/webm"></video><figcaption><strong>Приборы GT</strong> Обороты, передача, скорость и электроника в одной панели.</figcaption></figure><figure><video controls playsinline preload="none" poster="../media/builder-poster.png" aria-label="Конструктор панели"><source src="../media/builder.webm" type="video/webm"></video><figcaption><strong>Конструктор панели</strong> Добавление поля, перемещение по сетке и настройка размера.</figcaption></figure></div>
-    </div></section>
-    <section class="block"><div class="wrap">
-      <h2>Соберите свою панель</h2><p class="copy">Выберите приборы GT, компактный дашборд или готовую панель для тренировки, шин и гонки. Меняйте расположение и параметры каждого поля или начните с пустой сетки.</p><div class="gallery"><figure><img src="../media/ru-builder.png" width="1200" height="840" loading="lazy" alt="Конструктор панели"><figcaption>Конструктор панели</figcaption></figure><figure><img src="../media/ru-calibration.png" width="1200" height="840" loading="lazy" alt="Калибровка габаритов в деморежиме"><figcaption>Калибровка габаритов в деморежиме</figcaption></figure><figure><img src="../media/ru-catalog.png" width="1200" height="840" loading="lazy" alt="Каталог виджетов"><figcaption>Каталог виджетов</figcaption></figure><figure><img src="../media/ru-inspector.png" width="1200" height="840" loading="lazy" alt="Настройки радара"><figcaption>Настройки радара</figcaption></figure></div>
-    </div></section>
-    <section id="widgets" class="block library"><div class="wrap">
-      <h2>Библиотека виджетов</h2><p class="copy">Здесь весь каталог беты. Каждый пример снят в ACC Ovelair.</p><details><summary>Габариты и помощь <span>4</span></summary><ul class="widgets"><li><img src="../media/ru-assist.png" alt="" loading="lazy"><div><strong>TC и ABS</strong><p>Показывает, когда электроника вмешивается. Индикаторы можно объединить или развести по экрану.</p></div></li><li><img src="../media/ru-grid.png" alt="" loading="lazy"><div><strong>Перспективная сетка</strong><p>Помогает оценивать ширину машины на разных дистанциях. Настройте две боковые линии из кокпита.</p></div></li><li><img src="../media/ru-gates.png" alt="" loading="lazy"><div><strong>Ворота</strong><p>Две экранные риски помогают оценить, пройдёт ли машина в свободный просвет.</p></div></li><li><img src="../media/ru-markers.png" alt="" loading="lazy"><div><strong>Свободные метки</strong><p>Поставьте точки и отрезки там, где нужны собственные ориентиры.</p></div></li></ul></details><details><summary>Управление <span>6</span></summary><ul class="widgets"><li><img src="../media/ru-speed.png" alt="" loading="lazy"><div><strong>Скорость</strong><p>Крупная текущая скорость в единицах из общих настроек.</p></div></li><li><img src="../media/ru-gear.png" alt="" loading="lazy"><div><strong>Передача</strong><p>Номер передачи, N для нейтрали и R для заднего хода.</p></div></li><li><img src="../media/ru-rpm.png" alt="" loading="lazy"><div><strong>Тахометр</strong><p>Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.</p></div></li><li><img src="../media/ru-pedals.png" alt="" loading="lazy"><div><strong>Шкалы педалей</strong><p>Положение газа, тормоза и сцепления в текущий момент.</p></div></li><li><img src="../media/ru-inputs.png" alt="" loading="lazy"><div><strong>График педалей</strong><p>Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.</p></div></li><li><img src="../media/ru-steering.png" alt="" loading="lazy"><div><strong>Положение руля</strong><p>Показывает сторону и величину ввода руля в шкале ACC.</p></div></li></ul></details><details><summary>Состояние машины <span>10</span></summary><ul class="widgets"><li><img src="../media/ru-pressure.png" alt="" loading="lazy"><div><strong>Давление шин</strong><p>Давление по четырём колёсам. Необязательные пороги позволяют выделять отклонения.</p></div></li><li><img src="../media/ru-tyre-temp.png" alt="" loading="lazy"><div><strong>Температура ядра шин</strong><p>Температура ядра каждой шины. Используйте её, чтобы сравнить колёса после нескольких кругов.</p></div></li><li><img src="../media/ru-brake-temp.png" alt="" loading="lazy"><div><strong>Температура тормозов</strong><p>Температура дисков по каждому колесу.</p></div></li><li><img src="../media/ru-suspension.png" alt="" loading="lazy"><div><strong>Ход подвески</strong><p>Ход подвески по четырём колёсам в миллиметрах.</p></div></li><li><img src="../media/ru-wheel-slip.png" alt="" loading="lazy"><div><strong>Проскальзывание колёс</strong><p>Продольное проскальзывание каждого колеса в процентах.</p></div></li><li><img src="../media/ru-coolant.png" alt="" loading="lazy"><div><strong>Охлаждающая жидкость</strong><p>Температура охлаждающей жидкости двигателя.</p></div></li><li><img src="../media/ru-brake-life.png" alt="" loading="lazy"><div><strong>Колодки и диски</strong><p>Толщина колодок или дисков для каждого колеса в миллиметрах.</p></div></li><li><img src="../media/ru-tyre-sets.png" alt="" loading="lazy"><div><strong>Комплекты шин</strong><p>Текущий комплект шин и комплект, выбранный для следующего пит-стопа.</p></div></li><li><img src="../media/ru-electronics.png" alt="" loading="lazy"><div><strong>Уровни электроники</strong><p>Выбранные уровни TC, TC Cut, ABS и карта двигателя.</p></div></li><li><img src="../media/ru-damage.png" alt="" loading="lazy"><div><strong>Повреждения</strong><p>Схема показывает зоны, в которых ACC сообщает о повреждении.</p></div></li></ul></details><details><summary>Темп <span>5</span></summary><ul class="widgets"><li><img src="../media/ru-delta.png" alt="" loading="lazy"><div><strong>Дельта круга</strong><p>Показывает, сколько времени выиграно или потеряно относительно круга сравнения ACC.</p></div></li><li><img src="../media/ru-lap-times.png" alt="" loading="lazy"><div><strong>Времена кругов</strong><p>Текущий, последний и лучший круг в одной компактной таблице.</p></div></li><li><img src="../media/ru-sector.png" alt="" loading="lazy"><div><strong>Последний сектор</strong><p>Время последнего завершённого сектора и номер текущего сектора.</p></div></li><li><img src="../media/ru-lap.png" alt="" loading="lazy"><div><strong>Номер и валидность круга</strong><p>Номер текущего круга. Отдельная подсказка появляется, если ACC сняла время.</p></div></li><li><img src="../media/ru-progress.png" alt="" loading="lazy"><div><strong>Прогресс круга</strong><p>Текущая позиция на гоночном круге по шкале от старта до финиша.</p></div></li></ul></details><details><summary>Гонка <span>7</span></summary><ul class="widgets"><li><img src="../media/ru-position.png" alt="" loading="lazy"><div><strong>Позиция и интервалы</strong><p>Позиция игрока и интервалы до машины впереди и позади по данным ACC.</p></div></li><li><img src="../media/ru-session.png" alt="" loading="lazy"><div><strong>Таймер сессии</strong><p>Оставшееся время сессии ACC. В бессрочной тренировке показывает прочерк.</p></div></li><li><img src="../media/ru-flags.png" alt="" loading="lazy"><div><strong>Флаги</strong><p>Флаг, который ACC передаёт в текущий момент.</p></div></li><li><img src="../media/ru-pit-limiter.png" alt="" loading="lazy"><div><strong>Пит-лимитер</strong><p>Статус ограничителя и предупреждение, если лимитер выключен на пит-лейне.</p></div></li><li><img src="../media/ru-mandatory-pits.png" alt="" loading="lazy"><div><strong>Обязательные пит-стопы</strong><p>Количество обязательных остановок, которые ещё нужно выполнить.</p></div></li><li><img src="../media/ru-radar.png" alt="" loading="lazy"><div><strong>Радар машин</strong><p>Ближайшие машины в координатах относительно вашего автомобиля.</p></div></li><li><img src="../media/ru-map.png" alt="" loading="lazy"><div><strong>Мини-карта</strong><p>Рисует траекторию после полного валидного круга. Отмечает игрока и видимые машины.</p></div></li></ul></details><details><summary>Топливо и условия <span>4</span></summary><ul class="widgets"><li><img src="../media/ru-fuel.png" alt="" loading="lazy"><div><strong>Остаток топлива</strong><p>Остаток в литрах. Цвет меняется при достижении заданного порога.</p></div></li><li><img src="../media/ru-fuel-estimate.png" alt="" loading="lazy"><div><strong>Расход и запас кругов</strong><p>Средний расход и приблизительное число оставшихся кругов по оценке ACC.</p></div></li><li><img src="../media/ru-fuel-plan.png" alt="" loading="lazy"><div><strong>План топлива</strong><p>Оценка дозаправки на выбранное число кругов по расходу ACC с учётом резерва.</p></div></li><li><img src="../media/ru-conditions.png" alt="" loading="lazy"><div><strong>Состояние трассы и погода</strong><p>Температура воздуха и асфальта, состояние покрытия и интенсивность дождя.</p></div></li></ul></details><details><summary>Панели <span>6</span></summary><ul class="widgets"><li><img src="../media/ru-dash-gt.png" alt="" loading="lazy"><div><strong>Приборы GT</strong><p>Крупная передача, скорость и шкала оборотов в одной редактируемой панели.</p></div></li><li><img src="../media/ru-dash-compact.png" alt="" loading="lazy"><div><strong>Компактные приборы</strong><p>Скорость, передача и обороты в узкой горизонтальной панели.</p></div></li><li><img src="../media/ru-dash-practice.png" alt="" loading="lazy"><div><strong>Панель тренировки</strong><p>История педалей, положение руля и дельта круга.</p></div></li><li><img src="../media/ru-dash-tyres.png" alt="" loading="lazy"><div><strong>Шины и тормоза</strong><p>Давление, температуры шин и тормозов в одном блоке.</p></div></li><li><img src="../media/ru-dash-race.png" alt="" loading="lazy"><div><strong>Контроль гонки</strong><p>Позиция, время сессии, топливо и флаги в редактируемой панели.</p></div></li><li><img src="../media/ru-dash-custom.png" alt="" loading="lazy"><div><strong>Пустая панель</strong><p>Соберите свою панель из виджетов и задайте размер каждой ячейки.</p></div></li></ul></details>
-    </div></section>
-    <section class="block"><div class="wrap usage">
-      <div><h2>Требования и управление</h2><ul><li>Windows x64 и Microsoft Edge WebView2 Runtime.</li><li>Assetto Corsa Competizione на одном игровом мониторе, включая ultrawide. Используйте оконный режим или режим без рамки.</li><li><kbd>Ctrl+Shift+F10</kbd> открывает редактор над игрой. <kbd>Ctrl+Shift+F9</kbd> переключает видимость HUD. Сочетания можно изменить в настройках.</li></ul></div>
-      <div class="faq"><h2>На трассе</h2><details><summary>Почему HUD скрыт?</summary><p>Войдите в сессию и переключитесь в игру. HUD скрывается при сворачивании ACC или переходе в другое приложение.</p></details><details><summary>Когда появится мини-карта?</summary><p>После подключения проедьте полный валидный круг без заезда в боксы.</p></details><details><summary>Как откалибровать габариты?</summary><p>Остановитесь на прямой и откройте редактор над игрой. Выберите сетку, ворота или свободные метки. Настройте их из кокпита и сохраните.</p></details><details><summary>Куда сообщить об ошибке?</summary><p>Откройте тему с версиями ACC и Windows, названием виджета и описанием того, что произошло.</p></details><p><a href="https://github.com/mr-lexus/ACCOvelair/issues">Сообщить об ошибке</a></p></div>
+    <section id="start" class="help-section"><div class="wrap help-grid">
+      <div><h2>Быстрый старт</h2><ol class="steps"><li><h3>Установите</h3><p>Запустите установщик Windows x64. Для работы приложения нужен Microsoft Edge WebView2 Runtime.</p></li><li><h3>Настройте HUD</h3><p>Выберите раскладку, нажмите «Настроить HUD», добавьте нужные приборы и сохраните.</p></li><li><h3>Откройте ACC</h3><p>Запустите игру в оконном режиме или без рамки и войдите в сессию.</p></li></ol></div>
+      <div class="faq"><h2>Частые вопросы</h2><details><summary>Какие есть горячие клавиши?</summary><p>Ctrl+Shift+F10 открывает редактор над игрой. Ctrl+Shift+F9 переключает видимость HUD. Обе клавиши можно изменить в настройках.</p></details><details><summary>Почему HUD скрыт?</summary><p>Войдите в сессию и переключитесь в ACC. При сворачивании игры и переходе в другое окно HUD скрывается.</p></details><details><summary>Когда появится мини-карта?</summary><p>Проедьте полный валидный круг без заезда в боксы после подключения.</p></details><details><summary>Как настроить ориентиры?</summary><p>Остановитесь на прямой. Откройте редактор над игрой, выберите «Калибровка» и настройте ориентиры из кокпита.</p></details>
+        <p><a href="https://github.com/mr-lexus/ACCOvelair/issues">Сообщить об ошибке</a></p>
+      </div>
     </div></section>
   </main>
-  <footer><div class="wrap"><span>Бесплатный проект сообщества Assetto Corsa Competizione.</span><nav>
+  <footer><div class="wrap"><span>ACC Ovelair</span><nav aria-label="Проект">
     <a href="https://github.com/mr-lexus/ACCOvelair">GitHub</a><a href="https://github.com/mr-lexus/ACCOvelair/blob/main/LICENSE">Apache-2.0</a>
   </nav></div></footer>
 </body>

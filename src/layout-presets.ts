@@ -66,6 +66,7 @@ export const layoutPresets = {
 export function presetLayout(preset: Preset): Layout {
   return {
     ...newLayout(vt(preset.name)),
+    theme: 'gt90',
     guideMode: preset.guide,
     assistEnabled: preset.assists,
     extras: preset.widgets.map(([key, x, y]) => makeWidget(key, { x, y })),

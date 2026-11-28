@@ -1,0 +1,72 @@
+{
+  "start": "Quick start",
+  "library": "Widget library",
+  "language": "Русский",
+  "other": "ru/",
+  "label": "Free Windows beta",
+  "hero": "The right data in your line of sight.",
+  "lead": "Build a HUD for Assetto Corsa Competizione. See the cars beside you, judge car width from the cockpit and place the telemetry you want.",
+  "download": "Download for Windows",
+  "release": "Release notes",
+  "platform": "Windows x64 · English and Russian",
+  "preview": "A custom HUD in ACC Ovelair’s demo mode.",
+  "steps": [
+    [
+      "Install",
+      "Run the Windows x64 installer and open ACC Ovelair. Microsoft Edge WebView2 Runtime is required."
+    ],
+    [
+      "Place your widgets",
+      "Pick a layout or start with an empty one. Choose Set up HUD, add widgets, drag them into place and save."
+    ],
+    [
+      "Go on track",
+      "Run ACC in borderless or windowed mode and enter a session. ACC Ovelair connects automatically and follows the game window."
+    ]
+  ],
+  "demos": "See the widgets in motion",
+  "democopy": "These short recordings use the app’s built-in demo telemetry.",
+  "panels": "Make a panel your own",
+  "panelcopy": "Start with a GT or compact dashboard, or choose a panel for practice, tyres or racing. Rearrange the fields, adjust their settings or build a panel from an empty grid.",
+  "builder": "Dashboard builder",
+  "calibration": "Car-width calibration in demo mode",
+  "librarycopy": "The full beta catalog. Each preview was captured in ACC Ovelair.",
+  "system": "Requirements and controls",
+  "ontrack": "On track",
+  "requirements": [
+    "Windows x64 and Microsoft Edge WebView2 Runtime.",
+    "Assetto Corsa Competizione on one game monitor, including ultrawide. Use borderless or windowed mode.",
+    "<kbd>Ctrl+Shift+F10</kbd> opens the in-game editor. <kbd>Ctrl+Shift+F9</kbd> toggles the HUD. Change either shortcut in Settings."
+  ],
+  "faq": [
+    [
+      "Why is the overlay hidden?",
+      "Enter a session and bring the game window to the foreground. The HUD hides while ACC is minimized or another app is active."
+    ],
+    [
+      "When does the map appear?",
+      "Complete a full valid lap after connecting. Stay out of the pit lane during that lap."
+    ],
+    [
+      "How do I calibrate the guides?",
+      "Park on a straight and open the in-game editor. Choose Perspective grid, Gates or Free markers, adjust them from your cockpit view and save."
+    ],
+    [
+      "How can I report a bug?",
+      "Open an issue with your ACC and Windows versions, the widget involved and what you saw."
+    ]
+  ],
+  "issues": "Report a bug",
+  "footer": "Free community project for Assetto Corsa Competizione.",
+  "captions": [
+    "Nearby cars move relative to your own car.",
+    "The rev bar responds to engine speed and the shift threshold.",
+    "Watch throttle and brake inputs over time.",
+    "The lights show simulated TC and ABS events.",
+    "See the player and other cars on the track diagram.",
+    "Revs, gear, speed and electronics in one panel.",
+    "Add a field, move it on the grid and adjust the span."
+  ],
+  "catalog": "Widget catalog",
+  "inspector": "Radar settings"
+}

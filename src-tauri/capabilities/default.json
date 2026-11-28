@@ -1,0 +1,11 @@
+{
+  "identifier": "desktop",
+  "description": "Local ACC Ovelair windows",
+  "windows": [
+    "main",
+    "overlay"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

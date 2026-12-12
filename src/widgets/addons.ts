@@ -5,7 +5,6 @@ export type AddonDefinition = {
   key: string
   title: string
   signals: readonly (keyof Telemetry)[]
-  display: Component
   settings?: Component
   defaults: Options
   validate: (options: Options) => boolean

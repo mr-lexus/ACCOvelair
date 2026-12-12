@@ -1,4 +1,3 @@
-import type { Extra } from '../model'
 import type { Options } from './addons'
 import { validateWidgetOptions, widgetByKey, widgetDefaults } from './catalog'
 
@@ -19,34 +18,91 @@ export const dashboardWidgets = [...widgetByKey.values()].filter(({ key, categor
   category !== 'Габариты и помощь' && !isDashboard(key),
 )
 const widgetKeys = new Set(dashboardWidgets.map(({ key }) => key))
-type Slot = [key: string, column: number, row: number, width?: number, height?: number]
+type Slot = [key: string, column: number, row: number, width?: number, height?: number, options?: Options]
+const noTitle = { showTitle: false }
+const assistLights = { ...noTitle, showAssists: true }
+const pedalBars = { ...noTitle, direction: 'horizontal' }
+const gtFields: Slot[] = [
+  ['gear', 2, 2, 1, 1, noTitle], ['speed', 1, 2, 1, 1, noTitle], ['electronics', 3, 2, 1, 1, noTitle],
+]
 const templates: Record<string, { columns: number; slots: Slot[] }> = {
-  'dash-gt': { columns: 3, slots: [['rpm', 1, 1, 3], ['gear', 2, 2], ['speed', 1, 2], ['electronics', 3, 2]] },
-  'dash-compact': { columns: 4, slots: [['speed', 1, 1], ['gear', 2, 1], ['rpm', 3, 1, 2]] },
+  'dash-gt-elite': { columns: 4, slots: [
+    ['rpm', 1, 1, 4, 1, assistLights], ['speed', 1, 2, 1, 2, noTitle],
+    ['gear', 2, 2, 2, 2, noTitle], ['electronics', 4, 2, 1, 2, noTitle],
+  ] },
+  'dash-analog': { columns: 3, slots: [
+    ['tach-dial', 1, 1, 1, 2, noTitle], ['gear', 2, 1, 1, 1, noTitle],
+    ['fuel', 2, 2, 1, 1, noTitle], ['speed-dial', 3, 1, 1, 2, noTitle],
+  ] },
+  'dash-formula': { columns: 4, slots: [
+    ['shift-lights', 1, 1, 4, 1, noTitle], ['gear', 1, 2, 1, 2, noTitle],
+    ['speed', 2, 2, 1, 1, noTitle], ['delta', 2, 3, 1, 1, noTitle], ['intervals', 3, 2, 2, 2, noTitle],
+  ] },
+  'dash-lcd': { columns: 3, slots: [
+    ['rpm', 1, 1, 3, 1, noTitle], ['speed', 1, 2, 1, 1, noTitle],
+    ['gear', 2, 2, 1, 1, noTitle], ['fuel', 3, 2, 1, 1, noTitle],
+  ] },
+  'dash-minimal': { columns: 4, slots: [
+    ['speed', 1, 1, 1, 1, noTitle], ['gear', 2, 1, 1, 1, noTitle], ['rpm', 3, 1, 2, 1, noTitle],
+  ] },
+  'dash-endurance-pro': { columns: 4, slots: [
+    ['position', 1, 1, 1, 1, { showGaps: false }], ['lap-forecast', 2, 1, 2], ['session', 4, 1],
+    ['fuel', 1, 2], ['fuel-plan', 2, 2, 2], ['mandatory-pits', 4, 2, 1, 1, { hideQuiet: false }],
+  ] },
+  'dash-trainer': { columns: 4, slots: [
+    ['control-pad', 1, 1, 2, 2, noTitle], ['inputs', 3, 1, 2, 1, { ...noTitle, assists: true }],
+    ['rpm', 3, 2, 2, 1, assistLights],
+  ] },
+  'dash-control': { columns: 4, slots: [
+    ['radar', 1, 1, 2, 3, { ...noTitle, hideQuiet: false }], ['position', 3, 1, 1, 1, { showGaps: false }],
+    ['session', 4, 1], ['intervals', 3, 2, 2, 1, noTitle], ['flags', 3, 3, 2, 1, { ...noTitle, hideQuiet: false }],
+  ] },
+  'dash-gt-pro': { columns: 3, slots: [['rpm', 1, 1, 3, 1, assistLights], ...gtFields] },
+  'dash-sprint': { columns: 4, slots: [
+    ['speed', 1, 1, 1, 1, noTitle], ['gear', 2, 1, 1, 1, noTitle], ['rpm', 3, 1, 2, 1, assistLights],
+  ] },
+  'dash-tower': { columns: 2, slots: [
+    ['rpm', 1, 1, 2, 1, assistLights], ['gear', 1, 2, 1, 2, noTitle],
+    ['speed', 2, 2, 1, 1, noTitle], ['fuel', 2, 3], ['pedals', 1, 4, 2, 1, pedalBars],
+  ] },
+  'dash-qualifying': { columns: 4, slots: [
+    ['delta', 1, 1, 2], ['lap-times', 3, 1, 2], ['sector', 1, 2, 2], ['lap', 3, 2], ['session', 4, 2],
+  ] },
+  'dash-braking': { columns: 4, slots: [
+    ['rpm', 1, 1, 2, 1, assistLights], ['pedals', 3, 1, 2, 1, pedalBars],
+    ['inputs', 1, 2, 2], ['brake-temp', 3, 2], ['brake-life', 4, 2],
+  ] },
+  'dash-battle': { columns: 4, slots: [
+    ['radar', 1, 1, 2, 2], ['position', 3, 1, 2], ['flags', 3, 2, 2, 1, { hideQuiet: false }],
+  ] },
+  'dash-endurance': { columns: 3, slots: [
+    ['session', 1, 1], ['fuel-estimate', 2, 1, 2], ['fuel', 1, 2], ['fuel-plan', 2, 2, 2],
+  ] },
+  'dash-grip': { columns: 3, slots: [
+    ['pressure', 1, 1], ['tyre-temp', 2, 1], ['wheel-slip', 3, 1], ['conditions', 1, 2, 2], ['suspension', 3, 2],
+  ] },
+  'dash-pit': { columns: 4, slots: [
+    ['speed', 1, 1], ['pit-limiter', 2, 1, 2, 1, { hideQuiet: false }], ['mandatory-pits', 4, 1],
+    ['tyre-sets', 1, 2, 2], ['fuel-plan', 3, 2, 2],
+  ] },
+  'dash-track': { columns: 4, slots: [
+    ['map', 1, 1, 2, 2], ['sector', 3, 1, 2], ['progress', 3, 2, 2],
+  ] },
+  'dash-gt': { columns: 3, slots: [['rpm', 1, 1, 3, 1, noTitle], ...gtFields] },
+  'dash-compact': { columns: 4, slots: [['speed', 1, 1, 1, 1, noTitle], ['gear', 2, 1, 1, 1, noTitle], ['rpm', 3, 1, 2, 1, noTitle]] },
   'dash-practice': { columns: 3, slots: [['inputs', 1, 1, 2], ['delta', 3, 1], ['pedals', 1, 2], ['steering', 2, 2, 2]] },
   'dash-tyres': { columns: 3, slots: [['pressure', 1, 1], ['tyre-temp', 2, 1], ['brake-temp', 3, 1]] },
   'dash-race': { columns: 3, slots: [['position', 1, 1], ['session', 2, 1], ['fuel-estimate', 3, 1], ['flags', 1, 2, 2], ['pit-limiter', 3, 2]] },
   'dash-custom': { columns: 3, slots: [] },
 }
 
-function makeCell(key: string, column: number, row: number, width = 1, height = 1): DashboardCell {
-  return { id: crypto.randomUUID(), key, column, row, width, height, options: widgetDefaults(key) }
+function makeCell(...[key, column, row, width = 1, height = 1, options]: Slot): DashboardCell {
+  return { id: crypto.randomUUID(), key, column, row, width, height, options: { ...widgetDefaults(key), ...options } }
 }
 
 export function newDashboard(key: string): Dashboard {
   const { columns, slots } = templates[key]
-  return {
-    columns,
-    cells: slots.map(([widget, column, row, width, height]) => {
-      const cell = makeCell(widget, column, row, width, height)
-      if (key === 'dash-compact' || key === 'dash-gt') cell.options.showTitle = false
-      return cell
-    }),
-  }
-}
-
-export function cellWidget(cell: DashboardCell): Extra {
-  return { type: 'extra', id: cell.id, key: cell.key, at: { x: 0.5, y: 0.5 }, options: cell.options }
+  return { columns, cells: slots.map(slot => makeCell(...slot)) }
 }
 
 function integer(value: number, min: number, max: number) {

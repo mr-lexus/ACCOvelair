@@ -30,7 +30,7 @@ onBeforeUnmount(() => unlisten?.())
 </template>
 
 <style scoped>
-.title-bar { position: fixed; inset: 0 0 auto; z-index: 20; height: 32px; display: flex; background: #191916; border-bottom: 1px solid var(--border); }
+.title-bar { position: fixed; inset: 0 0 auto; z-index: 20; height: 32px; display: flex; background: #101318; border-bottom: 1px solid var(--border); }
 .caption { flex: 1; app-region: drag; display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 13px; font-weight: 650; user-select: none; }
 button { app-region: no-drag; border: 0; border-radius: 0; padding: 0; width: 46px; color: var(--muted); background: transparent; }
 button:hover { background: #3c362c; color: white; }

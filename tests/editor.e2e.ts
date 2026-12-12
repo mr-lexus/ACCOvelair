@@ -1,3 +1,4 @@
+import { expectDrawing, inspectImage } from './hud-image'
 import { test, expect } from '@playwright/test'
 test('справка объясняет каждый режим и доступна без запуска ACC', async ({
   page,
@@ -49,10 +50,10 @@ test('калибровку можно сбросить, удалить и вер
   await expect(
     page.getByRole('combobox', { name: 'Вариант ориентиров' }),
   ).toHaveValue('off')
-  await expect(page.locator('.guide-grid')).toHaveCount(0)
+  await expectDrawing(page, 'crossbars', 0)
   await page.keyboard.press('Escape')
   await expect(mainMode).toHaveValue('grid')
-  await expect(page.locator('.guide-grid')).toHaveCount(1)
+  await expectDrawing(page, 'crossbars', 4)
   await open.click()
   await page.getByRole('button', { name: 'Удалить калибровку' }).click()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
@@ -65,7 +66,7 @@ test('калибровку можно сбросить, удалить и вер
   )
   expect(layouts).toEqual(['gates'])
   await mainMode.selectOption('gates')
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'lines', 2)
 })
 
 test('отдельную метку можно на время скрыть и включить обратно', async ({
@@ -79,31 +80,32 @@ test('отдельную метку можно на время скрыть и �
   const visible = page.getByRole('checkbox', { name: 'Показывать в заезде' })
   await visible.uncheck()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await expect(page.locator('.guide-svg')).toHaveCount(1)
+  await expectDrawing(page, 'lines', 1)
   await open.click()
   await page.getByRole('button', { name: 'Начало отрезка' }).first().focus()
   await expect(visible).not.toBeChecked()
   await visible.check()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'lines', 2)
 })
-test('общая ячейка сохраняет размер, а TC перекрывает ABS', async ({
-  page,
-}) => {
+test('снимок раскладки остаётся фиксированным при поступлении демотелеметрии', async ({page}) => {
   await page.goto('/')
-  await expect(page.locator('.lamp')).toHaveCount(1)
+  await expectDrawing(page, 'lamps', 1)
   await page.getByRole('switch', { name: 'Деморежим' }).click()
-  const tc = page.locator('.lamp.on[data-signal="tcActive"]')
-  const abs = page.locator('.lamp.on[data-signal="absActive"]')
-  await expect(tc).toBeVisible()
-  const first = await tc.boundingBox()
-  await expect(abs).toBeVisible()
-  const second = await abs.boundingBox()
-  expect(first).toEqual(second)
-  expect(second?.height).toEqual(second?.width)
-  // The next demonstration pulse sends both signals together.
-  await expect(tc).toBeVisible()
-  await expect(abs).toHaveCount(0)
+  await expect(page.locator('.connection')).toContainText('Деморежим')
+  await expectDrawing(page, 'lamps', 1)
+  await expect.poll(() => page.locator('.scene-image').evaluate((img: HTMLImageElement) => img.naturalHeight / img.naturalWidth)).toBeCloseTo(750 / 1030, 2)
+  const sampleTime = () => page.evaluate(async () => {
+    // Vite can append a hot-reload timestamp. Import the same instance as App.vue.
+    const bridge = performance.getEntriesByType('resource').find(entry =>
+      new URL(entry.name).pathname === '/src/bridge.ts')?.name
+    if (!bridge) throw Error('Bridge module was not loaded')
+    return (await import(bridge)).frame.value.telemetry.sampleMs as number
+  })
+  const first = (await inspectImage(page)).png
+  const start = await sampleTime()
+  await expect.poll(sampleTime).toBeGreaterThan(start + 300)
+  expect((await inspectImage(page)).png).toBe(first)
 })
 test('сетка и ворота переключаются, сохраняют калибровку и возвращают старые метки', async ({
   page,
@@ -115,9 +117,9 @@ test('сетка и ворота переключаются, сохраняют 
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
   await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   const mode = page.getByRole('combobox', { name: 'Помощь с габаритами' })
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'lines', 2)
   await mode.selectOption('grid')
-  await expect(page.locator('.guide-grid line')).toHaveCount(4)
+  await expectDrawing(page, 'crossbars', 4)
   await page.getByRole('button', { name: 'Редактировать поверх игры' }).click()
   await expect(page.locator('.handle')).toHaveCount(4)
   const point = page.getByRole('button', { name: 'Начало отрезка' }).first()
@@ -126,22 +128,23 @@ test('сетка и ворота переключаются, сохраняют 
   await point.press('Shift+ArrowRight')
   expect((await point.boundingBox())!.x - x!.x).toBeCloseTo(10, 0)
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  const grid = await page.locator('.guide-grid').innerHTML()
+  await expectDrawing(page, 'crossbars', 4)
+  const grid = (await inspectImage(page)).png
   await mode.selectOption('gates')
-  await expect(page.locator('.guide-grid')).toHaveCount(0)
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'crossbars', 0)
+  await expectDrawing(page, 'lines', 2)
   await mode.selectOption('off')
-  await expect(page.locator('.guide-svg')).toHaveCount(0)
+  await expectDrawing(page, 'lines', 0)
   await page.reload()
   await page.getByRole('switch', { name: 'Деморежим' }).click()
   await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(mode).toHaveValue('off')
   await mode.selectOption('grid')
-  await expect.poll(() => page.locator('.guide-grid').innerHTML()).toEqual(grid)
+  await expect.poll(async () => (await inspectImage(page)).png).toEqual(grid)
   await page.screenshot({ path: 'test-results/guide-grid.png' })
   await mode.selectOption('markers')
-  await expect(page.locator('.guide-grid')).toHaveCount(0)
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'crossbars', 0)
+  await expectDrawing(page, 'lines', 2)
 })
 
 test('из главного окна можно включить оба режима индикации', async ({
@@ -152,12 +155,12 @@ test('из главного окна можно включить оба режи
   const layout = page.getByRole('combobox', { name: 'Индикация TC и ABS' })
   await expect(layout).toHaveValue('combined')
   await layout.selectOption('split')
-  await expect(page.locator('.lamp')).toHaveCount(2)
+  await expectDrawing(page, 'lamps', 2)
   await page.reload()
   await page.getByText('TC/ABS и ориентиры', { exact: true }).click()
   await expect(layout).toHaveValue('split')
   await layout.selectOption('combined')
-  await expect(page.locator('.lamp')).toHaveCount(1)
+  await expectDrawing(page, 'lamps', 1)
 })
 
 test('демо, независимые лампы, калибровка, сохранение и отмена', async ({
@@ -195,7 +198,7 @@ test('демо, независимые лампы, калибровка, сох�
   await expect(
     page.getByRole('combobox', { name: 'Индикация TC и ABS' }),
   ).toHaveValue('split')
-  await expect(page.locator('.guide-dot')).toHaveCount(1)
+  await expectDrawing(page, 'dots', 1)
   await page.getByRole('button', { name: 'Редактировать поверх игры' }).click()
   await page.getByRole('button', { name: 'Объединить', exact: true }).click()
   await page.keyboard.press('Escape')
@@ -204,13 +207,8 @@ test('демо, независимые лампы, калибровка, сох�
   ).toHaveValue('split')
   await page.reload()
   await page.getByRole('switch', { name: 'Деморежим' }).click()
-  await expect(page.locator('.guide-dot')).toHaveCount(1)
-  await expect(page.locator('[data-signal="tcActive"].on')).toBeVisible({
-    timeout: 6000,
-  })
-  await expect(page.locator('[data-signal="absActive"].on')).toBeVisible({
-    timeout: 6000,
-  })
+  await expectDrawing(page, 'dots', 1)
+  await expectDrawing(page, 'lamps', 2)
   await page.screenshot({ path: 'test-results/control.png' })
 })
 test('повреждённая конфигурация сохраняется как есть', async ({ page }) => {
@@ -238,11 +236,11 @@ test('при смене пропорций старые риски появля�
   await open.click()
   await page.getByRole('button', { name: 'Начать калибровку' }).click()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'lines', 2)
   await toggle.click()
   await page.setViewportSize({ width: 2560, height: 1080 })
   await toggle.click()
-  await expect(page.locator('.guide-svg')).toHaveCount(0)
+  await expectDrawing(page, 'lines', 0)
   await expect(
     page.getByText('Пропорции окна изменились.', { exact: false }),
   ).toBeVisible()
@@ -251,5 +249,5 @@ test('при смене пропорций старые риски появля�
     .getByRole('button', { name: 'Подтвердить новые пропорции' })
     .click()
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await expect(page.locator('.guide-svg')).toHaveCount(2)
+  await expectDrawing(page, 'lines', 2)
 })

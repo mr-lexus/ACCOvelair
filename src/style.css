@@ -529,23 +529,6 @@ h3 {
 .settings-form p {
   margin-top: 12px;
 }
-.addon {
-  position: absolute;
-  transform: translate(calc(-1 * var(--anchor-x, 50%)), calc(-1 * var(--anchor-y, 50%)))
-    scale(calc(var(--widget-scale, 1) * var(--preview-scale, 1)));
-  transform-origin: var(--anchor-x, 50%) var(--anchor-y, 50%);
-  pointer-events: none;
-}
-.addon.editing {
-  pointer-events: auto;
-  cursor: move;
-  outline: 1px dashed #a4b19e;
-  min-width: 16px;
-  min-height: 16px;
-}
-.addon.selected {
-  outline-color: var(--lime);
-}
 .hud-window,
 .hud-window body,
 .hud-window #app {
@@ -560,56 +543,16 @@ h3 {
   overflow: hidden;
   pointer-events: none;
 }
-.lamp,
-.guide-dot,
-.handle,
-.assist-hit {
+.handle {
   position: absolute;
   transform: translate(-50%, -50%);
 }
-.lamp {
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  width: var(--lamp-size);
-  height: var(--lamp-size);
-  font-family: 'Barlow Condensed', Bahnschrift, sans-serif;
-  font-size: calc(var(--lamp-size) * 0.43);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  border-radius: 0.13em;
-  visibility: hidden;
-  color: var(--lamp);
-  border: 0.065em solid var(--lamp);
-  background: #08100bd9;
-}
-.lamp.on,
-.lamp.rest {
-  visibility: visible;
-}
-.lamp.on {
-  background: var(--lamp);
-  color: #111715;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--lamp) 30%, transparent);
-}
-.lamp.rest {
-  opacity: 0.55;
-}
-.guide-svg,
-.guide-grid,
 .guide-hit {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.guide-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  box-shadow: 0 0 2px #000;
 }
 .editor {
   position: fixed;
@@ -630,8 +573,7 @@ h3 {
   pointer-events: stroke;
   cursor: move;
 }
-.handle,
-.assist-hit {
+.handle {
   background: transparent;
   padding: 0;
   cursor: move;
@@ -646,8 +588,7 @@ h3 {
   background: #1d281d88;
   cursor: crosshair;
 }
-.handle.selected,
-.assist-hit.selected {
+.handle.selected {
   border-color: var(--lime);
   outline: 1px solid #203415;
 }

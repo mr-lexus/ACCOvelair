@@ -35,7 +35,7 @@ async function screenshotHero(lang) {
       config.locale = locale
       const layout = presetLayout(layoutPresets.race)
       layout.extras = [
-        makeWidget('dash-gt', { x: .48, y: .91 }),
+        makeWidget('dash-formula', { x: .48, y: .88 }),
         makeWidget('radar', { x: .83, y: .13 }),
         makeWidget('map', { x: .12, y: .13 }),
         makeWidget('fuel-plan', { x: .9, y: .86 }),
@@ -44,7 +44,9 @@ async function screenshotHero(lang) {
       localStorage.setItem('accoverlay.preview', JSON.stringify({ revision: 1, config }))
     }, lang)
     await dashboard.reload()
-    await dashboard.locator('.viewport .dash-gt').waitFor()
+    const image = dashboard.locator('.viewport img[aria-busy="false"]')
+    await image.waitFor()
+    await image.evaluate(el => el.decode())
     await dashboard.screenshot({ path: out(lang + '-workspace.jpg'), type: 'jpeg', quality: 88 })
   } finally {
     await dashboard.close()

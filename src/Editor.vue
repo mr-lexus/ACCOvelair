@@ -36,8 +36,9 @@ import Scene from './Scene.vue'
 import WidgetSettings from './widgets/WidgetSettings.vue'
 import DashboardSettings from './widgets/DashboardSettings.vue'
 import Catalog from './Catalog.vue'
+import WidgetPreview from './WidgetPreview.vue'
 import { guideHelp } from './guide-help'
-const props = defineProps<{ offline?: boolean; initial?: string }>()
+const props = defineProps<{ offline?: boolean; initial?: string; templateKey?: string }>()
 const demo = demoData()
 const canvas = ref<HTMLElement>()
 const draft = ref(copy(config.value)),
@@ -47,13 +48,12 @@ const activeCar = frame.value.demo ? 'demo_gt3' : frame.value.telemetry.carModel
 const car = props.offline ? '' : activeCar
 const firstWidget = () => hudLayout.value.extras?.[0]?.id ||
   (hudLayout.value.assistEnabled !== false ? hudLayout.value.widgets[0].id : '')
-const selected = ref(props.initial || firstWidget()),
+const selected = ref(props.templateKey ? addWidget(hudLayout.value, props.templateKey) : props.initial || firstWidget()),
   handle = ref<'body' | 'at' | 'end'>('body')
 const view = computed(() => activeView(draft.value, car)),
   profile = computed(() => draft.value.cars[car])
 const preset = computed(() => guideMode(hudLayout.value, view.value))
 const layout = computed(() => activeGuideLayout(view.value, preset.value))
-const editorSample = computed(() => ['live', 'demo'].includes(frame.value.telemetry.phase) ? frame.value.telemetry : demo)
 const widgets = computed<Widget[]>(() => [
   ...(hudLayout.value.assistEnabled !== false || hudLayout.value.widgets.some(w => w.id === selected.value) ? hudLayout.value.widgets : []),
   ...(hudLayout.value.extras ?? []),
@@ -71,7 +71,7 @@ const catalogOpen = ref(false)
 const section = ref<'properties' | 'calibration'>(props.offline ? 'properties' : 'calibration')
 const collapsed = ref(false)
 const objectDrawer = ref(false)
-const building = ref(false)
+const building = ref(!!props.templateKey)
 const buildHeading = ref<HTMLElement>()
 
 function showCatalog() {
@@ -246,7 +246,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
     </div>
     <div class="editor-stage" :style="{ '--scene-aspect': frame.aspect }" v-show="!offline || !building">
       <div ref="canvas" class="editor-canvas" :class="{ 'cockpit-surface': offline }">
-        <Scene :widgets="widgets" :data="editorSample" :units="draft.units" :theme="hudLayout.theme"
+        <Scene :widgets="widgets" :data="demo" :reference-width="offline ? frame.viewportWidth ?? 1920 : undefined" :units="draft.units" :theme="hudLayout.theme"
           :guide-grid="preset === 'grid' ? layout?.widgets : undefined"
           editing :selected="selected" @select="select" @move="drag" />
       </div>
@@ -269,7 +269,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
         <h2 ref="buildHeading" tabindex="-1">{{ vt('Конструктор панели') }}</h2>
         <button type="button" @click="building = false">{{ vt('Вернуться к холсту') }}</button>
       </header>
-      <DashboardSettings :dashboard="widget.dashboard" :editor="true" />
+      <WidgetPreview class="builder-preview" :widget-key="widget.key" :sample-widget="widget"
+        :units="draft.units" :theme="hudLayout.theme" :data="demo" :scale="2" />
+      <DashboardSettings :dashboard="widget.dashboard" :options="widget.options" :editor="true" />
     </div>
     <dialog ref="catalogDialog" class="detail-dialog editor-catalog" @close="catalogOpen = false" :aria-label="vt('Каталог виджетов')">
       <header class="dialog-header"><h2>{{ vt('Каталог виджетов') }}</h2>
@@ -431,7 +433,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           </button>
         </div>
         </template>
-        <DashboardSettings v-if="!offline && building && widget?.type === 'extra' && widget.dashboard" :dashboard="widget.dashboard" />
+        <DashboardSettings v-if="!offline && building && widget?.type === 'extra' && widget.dashboard" :dashboard="widget.dashboard" :options="widget.options" />
         <p v-if="!widget && section === 'properties'" class="helper">{{ vt('Выберите объект на холсте или в списке.') }}</p>
       </div>
       <p v-if="error" class="error" role="alert">{{ translatedError(error) }}</p>

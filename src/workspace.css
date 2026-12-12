@@ -121,12 +121,12 @@ button.catalog-card:hover { border-color: var(--lime); }
 .widget-preview {
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   height: 127px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 88%, #253331 0%, #151d21 70%);
 }
-.widget-preview:not(.expanded-preview) > :not(.scene) { transform: scale(0.79); }
 .guide-preview {
   background: linear-gradient(150deg, #243337 0%, #182326 55%, #121718 100%);
 }
@@ -150,7 +150,7 @@ button.catalog-card:hover { border-color: var(--lime); }
 .dialog-header { border-bottom: 1px solid var(--border); }
 .dialog-footer { border-top: 1px solid var(--border); }
 .dialog-header .icon-btn { font-size: 17px; }
-.expanded-preview { height: 205px; }
+.expanded-preview { height: min(290px, 42vh); }
 .widget-description { padding: 13px 15px; font-size: 14px; line-height: 1.45; }
 .dialog-error { margin: 0 15px 12px; }
 .empty-state {

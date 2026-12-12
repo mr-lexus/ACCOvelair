@@ -9,7 +9,6 @@ import { defaultUnits } from '../src/widgets/telemetry-types'
 import '../src/style.css'
 import '../src/workspace.css'
 import '../src/console.css'
-import '../src/widgets/hud-theme.css'
 
 const key = ref('')
 const widget = shallowRef<ReturnType<typeof makeWidget>>()
@@ -81,6 +80,12 @@ async function draw(ms: number) {
       sample.inPitLane = true
       sample.pitLimiter = !step
       break
+    case 'dash-pit':
+      sample.inPitLane = true
+      sample.speedKmh = Math.max(59, 85 - ms / 55)
+      sample.pitLimiter = ms >= 1200
+      sample.strategyTyreSet = step ? 4 : 3
+      break
     case 'fuel':
     case 'fuel-estimate':
     case 'fuel-plan':
@@ -103,6 +108,15 @@ async function draw(ms: number) {
   nudge.value = (wave - .5) * .15
   telemetry.value = frame
   await nextTick()
+  const deadline = performance.now() + 10000
+  while (true) {
+    const error = document.querySelector('.snapshot-error')
+    if (error) throw Error(error.textContent || 'Preview failed')
+    const image = document.querySelector<HTMLImageElement>('.capture-tile img[aria-busy="false"]')
+    if (image) { await image.decode(); return }
+    if (performance.now() > deadline) throw Error('Timed out waiting for Rust preview')
+    await new Promise(requestAnimationFrame)
+  }
 }
 
 Object.assign(window, { ovelairCapture: { entries, open, draw } })

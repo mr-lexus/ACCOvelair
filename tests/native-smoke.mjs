@@ -129,7 +129,10 @@ try {
     initialConnection,
     await main.locator('.car-name').innerText(),
   )
-  const idle = win('inspect')
+  const preview = main.locator('.preview-panel img[aria-busy="false"]')
+  await expect(preview).toHaveAttribute('data-geometry', /legacy-assists/)
+  expect(readFileSync(join(profileDir, 'profiles.json'), 'utf8')).toBe(legacyProfile)
+  const idle = win('driving')
   console.log('Driving window:', idle)
   if (!idle.transparent || !idle.noactivate)
     throw Error('Idle window accepts input')
@@ -169,6 +172,7 @@ try {
   await main.getByRole('button', { name: 'Редактировать поверх игры' }).click()
   await expect(hud.getByText('Редактор оверлея', { exact: true })).toBeVisible()
   await expect.poll(() => win('inspect').visible).toBe(true)
+  expect(win('driving').visible).toBe(false)
   const edit = win('inspect')
   console.log('Editor window:', edit)
   if (!edit.visible || edit.transparent || edit.noactivate)
@@ -190,10 +194,17 @@ try {
   await expect(hud.locator('.toolbox')).toBeVisible()
   await hud.keyboard.press('Escape')
   await expect(hud.locator('.toolbox')).toHaveCount(0)
+  await main.getByRole('button', { name: 'Панели', exact: true }).click()
+  await main.locator('[data-widget="dash-analog"] .gallery-actions').getByRole('button', { name: 'В конструктор' }).click()
+  await expect(main.locator('.builder-preview img[aria-busy=false]')).toBeVisible({ timeout: 15000 })
+  await main.getByLabel('Оформление панели').selectOption('lcd')
+  await main.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await expect(main.locator('.panel-gallery')).toBeVisible()
   const saved = JSON.parse(
     readFileSync(join(base, 'config', 'profiles.json'), 'utf8'),
   )
   expect(saved.version).toBe(2)
+  expect(saved.layouts.default.extras.find(w => w.key === 'dash-analog').options.panelStyle).toBe('lcd')
   expect(saved.layouts.default.widgets[0].id).toBe('legacy-assists')
   expect(saved.layouts.default.assistPositions.combined).toEqual({ x: 0.42, y: 0.75 })
   if (saved.cars.demo_gt3.views['Кокпит'].widgets.length !== 3)
@@ -204,6 +215,8 @@ try {
   expect(win('inspect').mainVisible).toBe(false)
   await activateExistingInstance()
   await expect.poll(() => win('inspect').mainVisible).toBe(true)
+  await expect(main.getByRole('button', { name: 'Analog Sport', exact: true })).toBeVisible()
+  await main.getByText('TC/ABS и ориентиры', { exact: true }).click()
   try {
     await expect(
       main.getByRole('combobox', { name: 'Индикация TC и ABS' }),
@@ -225,24 +238,30 @@ try {
     throw e
   }
   await main.getByRole('switch', { name: 'Деморежим' }).click()
-  await expect(main.locator('.guide-dot')).toHaveCount(1)
+  await expect.poll(async () => {
+    const geometry = await main.locator('.preview-panel img[aria-busy="false"]').getAttribute('data-geometry')
+    return JSON.parse(geometry).filter(r => r.kind === 'guide' && !r.end).length
+  }).toBe(1)
   if (live && initialConnection === 'На трассе') {
     await main.getByRole('switch', { name: 'Деморежим' }).click()
     await expect(main.locator('.connection')).toHaveText('На трассе')
-    await main.getByRole('button', { name: 'Каталог', exact: true }).click()
+    await main.getByRole('button', { name: 'Виджеты', exact: true }).click()
     await main.getByRole('button', { name: 'Скорость', exact: true }).click()
     const detail = main.getByRole('dialog')
     await detail.getByRole('button', { name: 'Добавить в HUD' }).click()
     await expect(detail.getByRole('status')).toHaveText('Добавлено в раскладку')
     await detail.getByRole('button', { name: 'Закрыть пример' }).click()
     await main.getByRole('button', { name: 'Мой HUD', exact: true }).click()
-    const speed = main.locator('.preview-panel .widget-speed .reading b')
-    if ((await speed.innerText()) !== '—') {
-      await expect(speed).toHaveText(/^\d+$/)
-      console.log('Live ACC speed widget:', await speed.innerText(), 'km/h')
-    } else {
-      console.log('ACC session does not expose extended speed telemetry')
-    }
+    await main.getByRole('button', { name: 'Редактировать поверх игры' }).click()
+    await expect(hud.locator('.toolbox')).toBeVisible()
+    await hud.keyboard.press('Escape')
+    await expect.poll(() => win('driving').visible).toBe(true)
+    const driving = win('driving')
+    const gameInput = win('game-input')
+    expect(driving.rect).toEqual(gameInput.game)
+    expect(gameInput.inputToGame).toBe(true)
+    expect(driving.transparent && driving.noactivate).toBe(true)
+    await activateExistingInstance()
   }
   await main.getByRole('button', { name: 'Настройки', exact: true }).click()
   const autostart = main.getByRole('switch', { name: 'Запускать при входе в Windows' })

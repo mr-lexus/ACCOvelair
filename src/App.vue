@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vt, translatedError } from './i18n'
-import { computed, onMounted, ref, watch, nextTick } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   start,
   config,
@@ -13,7 +13,6 @@ import {
   persist,
   action,
   native,
-  reportPaint,
   offlineEditing,
 } from './bridge'
 import {
@@ -50,6 +49,7 @@ document.documentElement.classList.toggle('hud-window', hud)
 document.documentElement.classList.toggle('desktop-main', native && !hud)
 const tabs = {
   overlay: 'Мой HUD',
+  panels: 'Панели',
   catalog: 'Виджеты',
   settings: 'Настройки',
   help: 'Справка',
@@ -58,6 +58,7 @@ const tab = ref<keyof typeof tabs>('overlay')
 const settingsTab = ref<'general' | 'metrics'>('general')
 const navPaths = {
   overlay: 'M2.5 4.5h15v11h-15zM6 11v2m4-5v5m4-3v3',
+  panels: 'M2 15a8.6 8.6 0 1 1 16 0H2zm8-4 4-5M6 9l-1-1m5-2V4m5 7h1M10 10a1 1 0 1 0 .1 0',
   catalog: 'M3 3h5v5H3zm9 0h5v5h-5zM3 12h5v5H3zm9 0h5v5h-5z',
   settings: 'M3 5h5m3 0h6M3 10h9m3 0h2M3 15h2m3 0h9M8 3v4m4 1v4m-7 1v4',
   help: 'M3 4h5l2 2 2-2h5v12h-5l-2 1-2-1H3zm7 2v11',
@@ -72,8 +73,9 @@ const profile = computed(() => config.value.cars[car.value])
 const view = computed(() => activeView(config.value, car.value))
 const preset = computed(() => guideMode(hudLayout.value, view.value))
 const currentLayout = computed(() => activeGuideLayout(view.value, preset.value))
+const gameAspect = computed(() => frame.value.aspect)
 const guides = computed(() =>
-  markersFor(config.value, car.value, frame.value.aspect),
+  markersFor(config.value, car.value, gameAspect.value),
 )
 const grid = computed(() =>
   preset.value === 'grid' ? guides.value : undefined,
@@ -105,10 +107,20 @@ const fresh = computed(() =>
 const locked = computed(() => !ready.value || invalid.value || frame.value.editing)
 const initialWidget = ref('')
 const standardWidgetsOpen = ref(false)
-const previewSample = demoData()
-const previewData = computed(() => fresh.value ? frame.value.telemetry : previewSample)
+const previewSample = demoData(3600)
+
 const addedKey = ref('')
-watch(offlineEditing, (active) => { if (!active) initialWidget.value = '' })
+const templateKey = ref('')
+watch(offlineEditing, (active) => {
+  if (!active) {
+    initialWidget.value = ''
+    templateKey.value = ''
+  }
+})
+function customize(key: string) {
+  templateKey.value = key
+  offlineEditing.value = true
+}
 watch(tab, () => { addedKey.value = '' })
 function inspect(id: string) {
   initialWidget.value = id
@@ -167,36 +179,12 @@ async function changeView(e: Event) {
   c.cars[car.value].active = (e.target as HTMLSelectElement).value
   await persist(c)
 }
-watch(
-  () => frame.value.telemetry.lastRiseMs,
-  async (time) => {
-    if (
-      hud &&
-      time !== null &&
-      frame.value.hudVisible &&
-      !frame.value.editing &&
-      !frame.value.demo
-    ) {
-      await nextTick()
-      requestAnimationFrame(() => reportPaint(time))
-    }
-  },
-)
 onMounted(start)
 </script>
 <template>
   <TitleBar v-if="!hud" :native="native" />
-  <Editor v-if="showingEditor || (!hud && offlineEditing)" :offline="!hud && offlineEditing" :initial="initialWidget" />
-  <template v-else-if="hud"
-    ><Scene
-      v-if="ready && frame.hudVisible"
-      :data="frame.telemetry"
-      :widgets="widgets"
-      :units="config.units"
-      :guide-grid="grid"
-      :theme="hudLayout.theme"
-  /></template>
-  <div v-else class="shell">
+  <Editor v-if="showingEditor || (!hud && offlineEditing)" :offline="!hud && offlineEditing" :initial="initialWidget" :template-key="templateKey" />
+  <div v-else-if="!hud" class="shell">
     <aside class="console-nav">
       <nav :aria-label="vt('Разделы')">
         <button v-for="(title, key) in tabs" :key="key" :class="{ active: tab === key }"
@@ -233,19 +221,19 @@ onMounted(start)
           <section class="panel preview-panel">
             <header class="panel-head">
               <h2>{{ vt('Предпросмотр') }}</h2>
-              <span class="preview-source">{{ fresh && !frame.demo ? vt('В игре') : vt('Пример') }}</span>
+              <span class="preview-source">{{ vt('Пример') }}</span>
             </header>
-            <div class="viewport cockpit-surface" :style="{ aspectRatio: frame.aspect }">
+            <div class="viewport cockpit-surface" :style="{ aspectRatio: frame.aspect, maxWidth: (540 * frame.aspect) + 'px' }">
               <Scene
                 :widgets="widgets"
                 :guide-grid="grid"
-                :data="previewData"
+                :data="previewSample" :reference-width="frame.viewportWidth ?? 1920"
                 :units="config.units"
                 :theme="hudLayout.theme"
               />
             </div>
             <div class="preview-footer">
-              <span class="muted">{{ fresh && !frame.demo ? friendlyCar : vt('Телеметрия для предпросмотра') }}</span>
+              <span class="muted">{{ vt('Телеметрия для предпросмотра') }}</span>
               <button class="inline-toggle" role="switch" :aria-label="vt('Деморежим')"
                 :aria-checked="frame.demo" :disabled="locked" @click="action(() => demo(!frame.demo))">
                 <span class="switch-dot" aria-hidden="true" /> {{ vt('Демо') }}
@@ -373,7 +361,8 @@ onMounted(start)
           </section>
         </div>
       </template>
-      <Catalog v-else-if="tab === 'catalog'" :units="config.units" :disabled="locked" :added-key="addedKey" :error="error"
+      <Catalog v-else-if="tab === 'catalog' || tab === 'panels'" :key="tab" :gallery="tab === 'panels'"
+        @customize="customize" :units="config.units" :disabled="locked" :added-key="addedKey" :error="error"
         :theme="hudLayout.theme ?? 'classic'" :layout-name="hudLayout.name"
         @add="key => action(() => addFromCatalog(key))" @closed="addedKey = ''" />
       <GuideHelp v-else-if="tab === 'help'" :shortcut="config.shortcut" />

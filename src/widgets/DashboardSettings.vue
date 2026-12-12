@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { vt } from '../i18n'
 import { computed, ref } from 'vue'
-import { widgetByKey } from './catalog'
+import type { Options } from './addons'
+import { panelStyles, widgetByKey } from './catalog'
 import { addDashboardCell, dashboardRows, dashboardWidgets, fits, type Dashboard, type DashboardCell } from './dashboard'
 import WidgetOptions from './WidgetOptions.vue'
 
-const props = defineProps<{ dashboard: Dashboard; editor?: boolean }>()
+const props = defineProps<{ dashboard: Dashboard; options: Options; editor?: boolean }>()
 const selected = ref(props.dashboard.cells[0]?.id ?? '')
 const cell = computed(() => props.dashboard.cells.find((item) => item.id === selected.value))
 const choice = ref('speed')
@@ -61,6 +62,11 @@ function remove() {
 <template>
   <section class="dashboard-settings" :class="{ 'builder-grid-room': editor }">
     <h3 v-if="!editor">{{ vt('Конструктор панели') }}</h3>
+    <label class="panel-style">{{ vt('Оформление панели') }}
+      <select :value="options.panelStyle ?? 'theme'" @change="options.panelStyle = ($event.target as HTMLSelectElement).value">
+        <option v-for="item in panelStyles" :key="item.value" :value="item.value">{{ vt(item.label) }}</option>
+      </select>
+    </label>
     <label>{{ vt('Колонки') }}
       <select :value="dashboard.columns" @change="changeColumns">
         <option v-for="count in 4" :key="count" :value="count">{{ count }}</option>

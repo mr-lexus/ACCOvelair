@@ -7,7 +7,7 @@
   "other": "./ru/",
   "language": "RU",
   "download": "Download for Windows",
-  "preview": "ACC Ovelair layout with a GT dashboard, radar, and track map",
+  "preview": "ACC Ovelair layout with a Formula dashboard, radar, and track map",
   "search": "Find a widget",
   "category": "Widget category",
   "all": "All categories",
@@ -25,7 +25,7 @@
     ],
     [
       "Set up the HUD",
-      "Choose a layout, select Set up HUD, add the instruments you want, and save."
+      "Open Dashboards, choose a template and select Customize. Pick a style and save your layout."
     ],
     [
       "Open ACC",

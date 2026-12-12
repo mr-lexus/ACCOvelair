@@ -1,24 +1,17 @@
 <script setup lang="ts">
 import { vt } from './i18n'
-import { computed, ref } from 'vue'
-import { registry } from './widgets/registry'
-import {
-  assistSize,
-  labels,
-  type Guide,
-  type Widget,
-  type Point,
-  type Telemetry,
-  type HudTheme,
-} from './model'
-import WidgetContent from './widgets/WidgetContent.vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { labels, type Guide, type Widget, type Point, type Telemetry, type HudTheme } from './model'
 import type { Units } from './widgets/telemetry-types'
 import { widgetTitle } from './layout-presets'
+import HudImage from './HudImage.vue'
+import type { Snapshot } from './hud-preview'
 const props = defineProps<{
   widgets: Widget[]
   guideGrid?: Guide[]
   data: Telemetry
   editing?: boolean
+  referenceWidth?: number
   selected?: string
   units?: Units
   theme?: HudTheme
@@ -63,21 +56,35 @@ function slide(e: PointerEvent) {
   drag.y = e.clientY
 }
 
-const crossbars = computed(() => {
-  const [left, right] = props.guideGrid ?? []
-  if (!left?.end || !right?.end) return []
-  const pointAlong = (start: Point, end: Point, t: number) => ({
-    x: start.x + (end.x - start.x) * t,
-    y: start.y + (end.y - start.y) * t,
-  })
-  return [0.16, 0.48, 0.72, 0.9].map((t) => ({
-    t,
-    left: pointAlong(left.at, left.end!, t),
-    right: pointAlong(right.at, right.end!, t),
-    color: left.color,
-    opacity: Math.min(left.opacity, right.opacity) * 0.55,
-  }))
+const displayWidth = ref(0), displayHeight = ref(0), density = ref(window.devicePixelRatio || 1)
+let observer: ResizeObserver
+let densityQuery: MediaQueryList
+function measure() {
+  const box = surface.value?.getBoundingClientRect()
+  if (box) { displayWidth.value = box.width; displayHeight.value = box.height }
+  density.value = window.devicePixelRatio || 1
+}
+function monitorDpi() {
+  measure()
+  densityQuery = matchMedia(`(resolution: ${density.value}dppx)`)
+  densityQuery.addEventListener('change', monitorDpi, { once: true })
+}
+onMounted(() => {
+  observer = new ResizeObserver(measure)
+  observer.observe(surface.value!)
+  monitorDpi()
 })
+onBeforeUnmount(() => { observer?.disconnect(); densityQuery?.removeEventListener('change', monitorDpi) })
+const zoom = computed(() => displayWidth.value / (props.referenceWidth || displayWidth.value || 1))
+const pixelWidth = computed(() => Math.round(displayWidth.value * density.value))
+const pixelHeight = computed(() => Math.round(displayHeight.value * density.value))
+const scale = computed(() => Math.max(.04, zoom.value * density.value))
+const guides = computed(() => props.widgets.filter(w => w.type === 'guide'))
+const sizes = ref<Record<string, { width: number; height: number }>>({})
+function remember(id: string, value: Snapshot) {
+  const width = value.width / density.value, height = value.height / density.value
+  if (sizes.value[id]?.width !== width || sizes.value[id]?.height !== height) sizes.value[id] = { width, height }
+}
 const pos = (p: Point) => ({ left: p.x * 100 + '%', top: p.y * 100 + '%' })
 </script>
 <template>
@@ -92,67 +99,20 @@ const pos = (p: Point) => ({ left: p.x * 100 + '%', top: p.y * 100 + '%' })
     @lostpointercapture="drag = null"
     @pointercancel="drag = null"
   >
-    <svg
-      v-if="crossbars.length"
-      class="guide-grid"
-      viewBox="0 0 1 1"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <line
-        v-for="bar in crossbars"
-        :key="bar.t"
-        :x1="bar.left.x"
-        :y1="bar.left.y"
-        :x2="bar.right.x"
-        :y2="bar.right.y"
-        :stroke="bar.color"
-        :opacity="bar.opacity"
-        vector-effect="non-scaling-stroke"
-        stroke-width="1"
-      />
-    </svg>
-    <template v-for="w in widgets" :key="w.id">
-      <div
-        v-if="w.type === 'extra' && (w.enabled !== false || editing)"
-        class="addon"
-        :class="{ editing, selected: selected === w.id, 'widget-disabled': w.enabled === false }"
-        :style="{
-          ...pos(w.at), '--anchor-x': w.at.x * 100 + '%', '--anchor-y': w.at.y * 100 + '%',
-          '--widget-scale': w.scale ?? 1, '--widget-accent': w.accent,
-          opacity: w.enabled === false ? 0.35 : w.opacity ?? 1,
-        }"
-        :role="editing ? 'button' : undefined"
-        :tabindex="editing ? 0 : undefined"
-        :aria-label="editing ? widgetTitle(w.key) : undefined"
-        @pointerdown="grab($event, w)"
-        @focus="editing && emit('select', w.id, 'body')"
-        @keydown.enter="editing && emit('select', w.id, 'body')"
-      >
-        <WidgetContent :widget="w" :data="data" :edit="editing" :units="units" />
-      </div>
-      <component
-        v-else-if="w.type !== 'extra'"
-        :is="registry[w.type].display"
-        :widget="w"
-        :data="data"
-        :edit="!!editing"
-      />
-      <template v-if="editing">
-        <button
-          v-if="w.type === 'assist'"
-          class="assist-hit"
-          :class="{ selected: selected === w.id }"
-          :style="{
-            ...pos(w.at),
-            width: assistSize(w) + 'px',
-            height: assistSize(w) + 'px',
-          }"
-          :aria-label="w.lamps.map((l) => labels[l.signal]).join(' + ')"
-          @pointerdown="grab($event, w)"
-          @click="emit('select', w.id, 'body')"
-        />
-        <template v-else-if="w.type === 'guide'">
+    <HudImage v-if="!editing || guides.length" class="scene-image" :data-reference-width="referenceWidth || displayWidth"
+      :widgets="editing ? guides : widgets" :data="data" :units="units" :theme="theme"
+      :grid="!!guideGrid" :editing="editing" :width="pixelWidth" :height="pixelHeight" :scale="scale" />
+    <template v-if="editing">
+      <template v-for="w in widgets" :key="w.id">
+        <button v-if="w.type !== 'guide'" type="button" class="hud-item" :class="{ selected: selected === w.id }"
+          :aria-label="w.type === 'extra' ? widgetTitle(w.key) : w.lamps.map(l => labels[l.signal]).join(' + ')"
+          :style="{ ...pos(w.at), width: (sizes[w.id]?.width ?? 16) + 'px', height: (sizes[w.id]?.height ?? 16) + 'px',
+            transform: w.type === 'assist' ? 'translate(-50%, -50%)' : 'translate(' + (-100*w.at.x) + '%, ' + (-100*w.at.y) + '%)' }"
+          @focus="emit('select', w.id, 'body')" @pointerdown="grab($event,w)" @click="emit('select',w.id,'body')">
+          <HudImage v-if="pixelWidth" :widgets="[w]" :data="data" :units="units" :theme="theme" editing tile
+            :width="1" :height="1" :scale="scale" @rendered="remember(w.id,$event)" />
+        </button>
+        <template v-else>
           <svg
             v-if="w.end"
             class="guide-hit"
@@ -192,3 +152,10 @@ const pos = (p: Point) => ({ left: p.x * 100 + '%', top: p.y * 100 + '%' })
     </template>
   </div>
 </template>
+
+<style scoped>
+.scene-image { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hud-item { position: absolute; padding: 0; margin: 0; border: 0; border-radius: 0; min-height: 0; background: transparent; outline: 1px dashed #a4b19e; cursor: move; }
+.hud-item.selected { outline-color: var(--lime); }
+.hud-item img { display: block; width: 100%; height: 100%; pointer-events: none; }
+</style>

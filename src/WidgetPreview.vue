@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Scene from './Scene.vue'
-import WidgetContent from './widgets/WidgetContent.vue'
+import HudImage from './HudImage.vue'
 import { activeGuideLayout, newLayout, setGuidePreset, type HudTheme, type Telemetry, type View } from './model'
 import { makeWidget } from './layout-presets'
 import type { Units } from './widgets/telemetry-types'
 
-const props = defineProps<{ widgetKey: string; data: Telemetry; units: Units; theme?: HudTheme; guideNudge?: number; sampleWidget?: ReturnType<typeof makeWidget> }>()
+const props = defineProps<{ widgetKey: string; data: Telemetry; units: Units; theme?: HudTheme; scale?: number; guideNudge?: number; sampleWidget?: ReturnType<typeof makeWidget> }>()
 const guide = computed(() => {
   const key = props.widgetKey
   if (key !== 'grid' && key !== 'gates' && key !== 'markers') return
@@ -34,6 +34,11 @@ const widget = computed(() => props.sampleWidget ?? makeWidget(props.widgetKey, 
       :widgets="guide?.widgets ?? assists" :data="data" :units="units" :theme="theme"
       :guide-grid="widgetKey === 'grid' ? guide?.widgets : undefined"
     />
-    <WidgetContent v-else :widget="widget" :data="data" :units="units" edit />
+    <HudImage v-else :widgets="[widget]" :data="data" :units="units" :theme="theme"
+      :width="1" :height="1" :scale="scale ?? 1" editing tile />
   </div>
 </template>
+
+<style scoped>
+.widget-preview > img { max-width: 95%; max-height: 90%; width: auto; height: auto; object-fit: contain; }
+</style>

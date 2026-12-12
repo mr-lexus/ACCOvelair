@@ -93,6 +93,7 @@ export type Frame = {
   demo: boolean
   gameAvailable: boolean
   aspect: number
+  viewportWidth?: number
   hudVisible: boolean
   latencyP95Ms: number | null
   notice: string
@@ -278,13 +279,6 @@ export function removeGuidePreset(
   if ((view.preset ?? 'markers') === preset) view.preset = 'off'
 }
 
-// The combined tile keeps the TC size when switching to ABS.
-export function assistSize(widget: Assist) {
-  return (
-    (widget.lamps.find((lamp) => lamp.signal === 'tcActive') ?? widget.lamps[0])
-      .size * 1.75
-  )
-}
 export function splitAssist(c: Layout) {
   const index = c.widgets.findIndex((w) => w.lamps.length === 2)
   if (index < 0) return

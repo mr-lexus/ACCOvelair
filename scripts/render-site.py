@@ -6,10 +6,10 @@ root = Path(__file__).resolve().parents[1]
 catalog = json.loads((root / 'test-results/site-catalog.json').read_text(encoding='utf-8'))
 repository = 'https://github.com/mr-lexus/ACCOvelair'
 pages = 'https://mr-lexus.github.io/ACCOvelair/'
-tag = 'v0.3.1-beta.1'
+tag = 'v0.4.0-beta.1'
 installer_version = tag.removeprefix('v').split('-', 1)[0]
 download = f'{repository}/releases/download/{tag}/ACC-Ovelair_{installer_version}_x64-setup.exe'
-first_widgets = ('radar', 'rpm', 'dash-gt', 'inputs')
+first_widgets = ('dash-formula', 'dash-analog', 'dash-gt-elite', 'dash-lcd')
 
 
 def render(lang):

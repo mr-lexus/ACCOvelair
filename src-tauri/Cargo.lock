@@ -4,8 +4,10 @@ version = 4
 
 [[package]]
 name = "acc-overlay"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
+ "base64 0.21.7",
+ "png",
  "serde",
  "serde_json",
  "tauri",
@@ -14,6 +16,8 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
  "tempfile",
+ "windows",
+ "windows-numerics",
  "windows-sys 0.61.2",
 ]
 

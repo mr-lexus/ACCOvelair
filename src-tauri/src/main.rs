@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod config;
+mod driving_hud;
 mod platform;
 mod runtime;
 mod signals;
@@ -181,6 +182,7 @@ fn commit_profile(app: &AppHandle, config: Value, revision: u64) -> Result<Saved
         .unwrap_or(true);
     {
         let mut s = shared.lock().unwrap();
+        s.render_profile = saved.config.clone().map(std::sync::Arc::new);
         s.shortcuts = after;
         s.shortcut_notice = shortcut_notice;
         s.hud_enabled = enabled;
@@ -262,21 +264,12 @@ fn end_edit(shared: State<Shared>) {
     runtime::finish_edit(&mut shared.lock().unwrap());
 }
 #[tauri::command]
-fn rendered(window: WebviewWindow, shared: State<Shared>, observed: u64) {
-    let mut s = shared.lock().unwrap();
-    let now = telemetry::now_ms();
-    if window.label() == "overlay"
-        && s.frame.hud_visible
-        && !s.demo
-        && !s.editing
-        && (s.hud_live_since..=now).contains(&observed)
-    {
-        let elapsed = now - observed;
-        if s.latency.len() >= 1024 {
-            s.latency.pop_front();
-        }
-        s.latency.push_back(elapsed);
-    }
+async fn render_preview(
+    request: acc_overlay::hud::Request,
+) -> Result<acc_overlay::hud::Preview, String> {
+    tauri::async_runtime::spawn_blocking(move || acc_overlay::hud::render_preview(request))
+        .await
+        .map_err(|e| e.to_string())?
 }
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -344,16 +337,22 @@ fn main() {
                 .map(std::path::PathBuf::from)
                 .unwrap_or(app.path().app_config_dir()?);
             let store = Store::open(profile_dir.join("profiles.json"));
-            let profile = store.read().ok().and_then(|s| s.config);
-            let keys = configured_keys(profile.as_ref());
+            let saved = store.read().ok();
+            let profile = saved.as_ref().and_then(|s| s.config.as_ref());
+            let keys = configured_keys(profile);
             let enabled = profile
-                .as_ref()
                 .and_then(|v| v["hudEnabled"].as_bool())
                 .unwrap_or(true);
             let shared = Shared::default();
             {
                 let mut s = shared.lock().unwrap();
                 s.hud_enabled = enabled;
+                if let Some(saved) = &saved {
+                    let locale = if use_russian(profile) { "ru" } else { "en" };
+                    let mut config = config::promote_for_visibility(saved.config.clone(), DEFAULT_VISIBILITY_KEY);
+                    config["locale"] = serde_json::json!(locale);
+                    s.render_profile = Some(std::sync::Arc::new(config));
+                }
                 let mut notices = Vec::new();
                 for (i, key) in keys.into_iter().enumerate() {
                     match key.parse::<Shortcut>() {
@@ -370,7 +369,7 @@ fn main() {
             }
             app.manage(store);
             app.manage(shared.clone());
-            let [visibility, open, edit, quit] = tray_labels(use_russian(profile.as_ref()));
+            let [visibility, open, edit, quit] = tray_labels(use_russian(profile));
             let items = HudMenu {
                 visibility: CheckMenuItem::with_id(app, "visibility", visibility, true, enabled, None::<&str>)?,
                 open: MenuItem::with_id(app, "open", open, true, None::<&str>)?,
@@ -437,7 +436,7 @@ fn main() {
             set_demo,
             edit_overlay,
             end_edit,
-            rendered
+            render_preview
         ])
         .run(tauri::generate_context!())
         .expect("Запуск ACC Ovelair");

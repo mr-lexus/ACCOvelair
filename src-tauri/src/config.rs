@@ -162,7 +162,10 @@ fn valid_widgets(layout: &Value) -> bool {
                     && w.get("scale").is_none_or(|v| between(v, 0.5, 2.0))
                     && w.get("opacity").is_none_or(|v| between(v, 0.15, 1.0))
                     && w.get("accent").is_none_or(color)
-                    && w.get("dashboard").is_none_or(valid_dashboard)
+                    && w.get("dashboard").is_none_or(|d| {
+                        valid_dashboard(d) && w["options"].get("panelStyle").is_none_or(|style|
+                            matches!(style.as_str(), Some("theme" | "gt" | "sport" | "lcd" | "stealth")))
+                    })
             })
         })
     }) && layout.get("assistPositions").is_none_or(|positions| {

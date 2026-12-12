@@ -16,13 +16,14 @@ callback = ctypes.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 pid = int(sys.argv[1])
 operation = sys.argv[2]
 hud = None
+driving = None
 main = None
 game = None
 
 
 @callback
 def visit(hwnd, _):
-    global hud, main, game
+    global hud, main, game, driving
     owner = win.DWORD()
     user.GetWindowThreadProcessId(win.HWND(hwnd), ctypes.byref(owner))
     if owner.value == pid:
@@ -30,6 +31,8 @@ def visit(hwnd, _):
         user.GetWindowTextW(win.HWND(hwnd), title, len(title))
         if title.value == "ACC Ovelair HUD":
             hud = win.HWND(hwnd)
+        elif title.value == "ACC Ovelair Driving HUD":
+            driving = win.HWND(hwnd)
         elif title.value == "ACC Ovelair":
             main = win.HWND(hwnd)
     elif operation.startswith("game") and game is None and user.IsWindowVisible(win.HWND(hwnd)):
@@ -47,6 +50,8 @@ def visit(hwnd, _):
 
 
 user.EnumWindows(visit, 0)
+if operation == "driving":
+    hud = driving
 if not hud:
     raise RuntimeError("HUD HWND not found")
 flags = user.GetWindowLongW(hud, -20)
@@ -78,5 +83,14 @@ elif operation.startswith("game"):
     origin = win.POINT()
     user.GetClientRect(game, ctypes.byref(rect))
     user.ClientToScreen(game, ctypes.byref(origin))
+    if operation == "game-input":
+        user.WindowFromPoint.argtypes = [win.POINT]
+        user.WindowFromPoint.restype = win.HWND
+        point = win.POINT(origin.x + rect.right // 2, origin.y + rect.bottom // 2)
+        owner = win.DWORD()
+        game_owner = win.DWORD()
+        user.GetWindowThreadProcessId(user.WindowFromPoint(point), ctypes.byref(owner))
+        user.GetWindowThreadProcessId(game, ctypes.byref(game_owner))
+        result["inputToGame"] = owner.value == game_owner.value
     result["game"] = [origin.x, origin.y, origin.x + rect.right, origin.y + rect.bottom]
 print(json.dumps(result))

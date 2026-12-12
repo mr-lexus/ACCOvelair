@@ -21,6 +21,7 @@ pub struct Frame {
     pub game_available: bool,
     pub aspect: f64,
     pub hud_visible: bool,
+    pub viewport_width: f64,
     pub latency_p95_ms: Option<u64>,
     pub notice: String,
 }
@@ -33,7 +34,7 @@ pub struct Runtime {
     pub hud_enabled: bool,
     pub overlay_handle: isize,
     pub edit_entry: Option<(isize, u64)>,
-    pub hud_live_since: u64,
+    pub render_profile: Option<Arc<serde_json::Value>>,
     pub notice: String,
     pub shortcut_notice: String,
     pub shortcuts: [Option<Shortcut>; 2],
@@ -68,7 +69,9 @@ pub fn toggle_editor(shared: &Shared) -> Result<(), String> {
 pub fn finish_edit(state: &mut Runtime) {
     state.editing = false;
     state.edit_entry = None;
-    if !state.demo && (state.game.foreground() || crate::platform::foreground_window() == state.overlay_handle) {
+    if !state.demo
+        && (state.game.foreground() || crate::platform::foreground_window() == state.overlay_handle)
+    {
         state.game.focus();
     }
 }
@@ -120,6 +123,22 @@ fn apply(window: &WebviewWindow, from: Surface, to: Surface) -> tauri::Result<()
 pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
     let hud = app.get_webview_window("overlay").unwrap();
     let main = app.get_webview_window("main").unwrap();
+    let main_hwnd = main.hwnd()?.0 as isize;
+    let game_window = tauri::window::WindowBuilder::new(app, "driving-hud")
+        .title("ACC Ovelair Driving HUD")
+        .visible(false)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .focusable(false)
+        .resizable(false)
+        .shadow(false)
+        .no_redirection_bitmap(true)
+        .transparent(true)
+        .build()?;
+    game_window.set_ignore_cursor_events(true)?;
+    let driving_hwnd = game_window.hwnd()?.0 as isize;
     let overlay_handle = hud.hwnd()?.0 as isize;
     shared.lock().unwrap().overlay_handle = overlay_handle;
     hud.set_ignore_cursor_events(true)?;
@@ -179,6 +198,11 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
         }
     });
     std::thread::spawn(move || {
+        let mut driving = crate::driving_hud::DrivingHud::new(driving_hwnd);
+        let mut retry_at = 0;
+        let mut render_error = String::new();
+        let mut last_rise = None;
+        let mut live_since = None;
         let mut game = Game(0);
         let mut next_find = 0;
         let mut applied = Surface::default();
@@ -196,11 +220,14 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
             let bounds = game.bounds();
             let mut data = sample.lock().unwrap().clone();
             let foreground = crate::platform::foreground_window();
-            let (demo, edit, enabled, notice, entry) = {
+            let (demo, edit, enabled, mut notice, entry, profile) = {
                 let mut s = shared.lock().unwrap();
                 if !s.demo
-                    && (game != s.game || !game.exists()
-                        || (!previous_car.is_empty() && !data.car_model.is_empty() && data.car_model != previous_car))
+                    && (game != s.game
+                        || !game.exists()
+                        || (!previous_car.is_empty()
+                            && !data.car_model.is_empty()
+                            && data.car_model != previous_car))
                 {
                     s.editing = false;
                     s.edit_entry = None;
@@ -223,7 +250,14 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
                 } else {
                     &s.notice
                 };
-                (s.demo, s.editing, s.hud_enabled, notice.clone(), s.edit_entry.is_some())
+                (
+                    s.demo,
+                    s.editing,
+                    s.hud_enabled,
+                    notice.clone(),
+                    s.edit_entry.is_some(),
+                    s.render_profile.clone(),
+                )
             };
             if !data.car_model.is_empty() {
                 previous_car.clone_from(&data.car_model);
@@ -231,11 +265,11 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
             let area = if demo { screen_bounds(&main) } else { bounds };
             // Demo runs in the control window; only its editor occupies the monitor.
             let foreground_game = !demo && game.0 != 0 && foreground == game.0;
-            let edit_visible = edit && area.is_some()
+            let edit_visible = edit
+                && area.is_some()
                 && (foreground_game || foreground == overlay_handle || entry);
             let target = Surface {
-                visible: edit_visible || (!edit && area.is_some() && enabled
-                    && foreground_game && matches!(data.phase, Phase::Live)),
+                visible: edit_visible,
                 edit: edit_visible,
                 bounds: area,
             };
@@ -246,6 +280,54 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
                         shared.lock().unwrap().notice = format!("Окно оверлея: {e}");
                     }
                 }
+            }
+            let dpi_window = if game.0 != 0 && !demo {
+                game.0
+            } else {
+                main_hwnd
+            };
+            let dpi = unsafe {
+                windows::Win32::UI::HiDpi::GetDpiForWindow(windows::Win32::Foundation::HWND(
+                    dpi_window as _,
+                ))
+            };
+            let dpi = if dpi == 0 { 96 } else { dpi };
+            let mut driving_visible = false;
+            if let Some((b, profile)) = area.zip(profile.as_ref()).filter(|_| {
+                !edit && enabled && foreground_game && matches!(data.phase, Phase::Live)
+            }) {
+                if now >= retry_at {
+                    match driving.present(profile, &data, b, dpi) {
+                        Ok(redrawn) => {
+                            driving_visible = true;
+                            render_error.clear();
+                            let start = *live_since.get_or_insert(now);
+                            if let Some(t) = data.last_rise_ms.filter(|t| {
+                                redrawn && Some(*t) != last_rise && *t >= start && *t <= now
+                            }) {
+                                let mut s = shared.lock().unwrap();
+                                if s.latency.len() == 1024 {
+                                    s.latency.pop_front();
+                                }
+                                s.latency.push_back(now_ms() - t);
+                            }
+                            last_rise = data.last_rise_ms;
+                        }
+                        Err(e) => {
+                            driving.reset();
+                            retry_at = now + 1000;
+                            live_since = None;
+                            render_error = format!("HUD: {e}");
+                        }
+                    }
+                }
+            } else {
+                driving.hide();
+                live_since = None;
+                last_rise = None;
+            }
+            if !render_error.is_empty() {
+                notice = render_error.clone();
             }
             // Update diagnostics at human-readable frequency, independently of the lamps.
             let (frame, listeners) = {
@@ -261,14 +343,11 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
                     demo,
                     game_available: bounds.is_some(),
                     aspect: area.map_or(16. / 9., |b| b.w as f64 / b.h as f64),
-                    hud_visible: applied.visible,
+                    hud_visible: driving_visible || applied.visible,
+                    viewport_width: area.map_or(1920., |b| b.w as f64 * 96. / dpi as f64),
                     latency_p95_ms: p95,
                     notice,
                 };
-                let live = |frame: &Frame| frame.hud_visible && !frame.editing && !frame.demo;
-                if live(&frame) && !live(&s.frame) {
-                    s.hud_live_since = now;
-                }
                 let control_changed = s.frame.editing != frame.editing
                     || s.frame.demo != frame.demo
                     || s.frame.game_available != frame.game_available
@@ -279,7 +358,7 @@ pub fn start(app: &AppHandle, shared: Shared) -> tauri::Result<()> {
                     || s.frame.telemetry.car_model != frame.telemetry.car_model;
                 let main_due =
                     (now >= next_main_push || control_changed) && last_main_frame != frame;
-                let overlay_due = s.frame != frame && (frame.hud_visible || control_changed);
+                let overlay_due = control_changed || (edit && main_due);
                 if main_due {
                     next_main_push = now + 100;
                     last_main_frame = frame.clone();

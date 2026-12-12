@@ -1,0 +1,792 @@
+[
+  {
+    "key": "assist",
+    "title": "TC и ABS",
+    "category": "Габариты и помощь",
+    "description": "Показывает, когда электроника вмешивается. Индикаторы можно объединить или развести по экрану.",
+    "settings": []
+  },
+  {
+    "key": "grid",
+    "title": "Перспективная сетка",
+    "category": "Габариты и помощь",
+    "description": "Помогает оценивать ширину машины на разных дистанциях. Настройте две боковые линии из кокпита.",
+    "settings": []
+  },
+  {
+    "key": "gates",
+    "title": "Ворота",
+    "category": "Габариты и помощь",
+    "description": "Две экранные риски помогают оценить, пройдёт ли машина в свободный просвет.",
+    "settings": []
+  },
+  {
+    "key": "markers",
+    "title": "Свободные метки",
+    "category": "Габариты и помощь",
+    "description": "Поставьте точки и отрезки там, где нужны собственные ориентиры.",
+    "settings": []
+  },
+  {
+    "key": "speed",
+    "title": "Скорость",
+    "category": "Управление",
+    "description": "Крупная текущая скорость в единицах из общих настроек.",
+    "settings": []
+  },
+  {
+    "key": "gear",
+    "title": "Передача",
+    "category": "Управление",
+    "description": "Номер передачи, N для нейтрали и R для заднего хода.",
+    "settings": []
+  },
+  {
+    "key": "rpm",
+    "title": "Тахометр",
+    "category": "Управление",
+    "description": "Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.",
+    "settings": [
+      {
+        "key": "showAssists",
+        "label": "Индикаторы срабатывания TC и ABS",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "shiftAt",
+        "label": "Подсветка переключения, %",
+        "type": "number",
+        "default": 95,
+        "min": 50,
+        "max": 100,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "pedals",
+    "title": "Шкалы педалей",
+    "category": "Управление",
+    "description": "Положение газа, тормоза и сцепления в текущий момент.",
+    "settings": [
+      {
+        "key": "clutch",
+        "label": "Показывать сцепление",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "direction",
+        "label": "Ориентация",
+        "type": "select",
+        "default": "vertical",
+        "choices": [
+          {
+            "value": "vertical",
+            "label": "Вертикально"
+          },
+          {
+            "value": "horizontal",
+            "label": "Горизонтально"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "inputs",
+    "title": "График педалей",
+    "category": "Управление",
+    "description": "Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.",
+    "settings": [
+      {
+        "key": "seconds",
+        "label": "История, с",
+        "type": "number",
+        "default": 6,
+        "min": 2,
+        "max": 12,
+        "step": 1
+      },
+      {
+        "key": "clutch",
+        "label": "Показывать сцепление",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "assists",
+        "label": "Отмечать TC и ABS",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "steering",
+    "title": "Положение руля",
+    "category": "Управление",
+    "description": "Показывает сторону и величину ввода руля в шкале ACC.",
+    "settings": []
+  },
+  {
+    "key": "pressure",
+    "title": "Давление шин",
+    "category": "Состояние машины",
+    "description": "Давление по четырём колёсам. Необязательные пороги позволяют выделять отклонения.",
+    "settings": [
+      {
+        "key": "lowPsi",
+        "label": "Нижний порог в psi · 0 выключает",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.1
+      },
+      {
+        "key": "highPsi",
+        "label": "Верхний порог в psi · 0 выключает",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.1
+      }
+    ]
+  },
+  {
+    "key": "tyre-temp",
+    "title": "Температура ядра шин",
+    "category": "Состояние машины",
+    "description": "Температура ядра каждой шины. Используйте её, чтобы сравнить колёса после нескольких кругов.",
+    "settings": [
+      {
+        "key": "highC",
+        "label": "Верхний порог в °C · 0 выключает",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 180,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "brake-temp",
+    "title": "Температура тормозов",
+    "category": "Состояние машины",
+    "description": "Температура дисков по каждому колесу.",
+    "settings": [
+      {
+        "key": "highC",
+        "label": "Верхний порог в °C · 0 выключает",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 1200,
+        "step": 10
+      }
+    ]
+  },
+  {
+    "key": "suspension",
+    "title": "Ход подвески",
+    "category": "Состояние машины",
+    "description": "Ход подвески по четырём колёсам в миллиметрах.",
+    "settings": [
+      {
+        "key": "travel",
+        "label": "Диапазон шкалы, мм",
+        "type": "number",
+        "default": 80,
+        "min": 20,
+        "max": 200,
+        "step": 5
+      }
+    ]
+  },
+  {
+    "key": "wheel-slip",
+    "title": "Проскальзывание колёс",
+    "category": "Состояние машины",
+    "description": "Продольное проскальзывание каждого колеса в процентах.",
+    "settings": [
+      {
+        "key": "limit",
+        "label": "Порог выделения, %",
+        "type": "number",
+        "default": 15,
+        "min": 1,
+        "max": 100,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "coolant",
+    "title": "Охлаждающая жидкость",
+    "category": "Состояние машины",
+    "description": "Температура охлаждающей жидкости двигателя.",
+    "settings": [
+      {
+        "key": "highC",
+        "label": "Верхний порог в °C · 0 выключает",
+        "type": "number",
+        "default": 100,
+        "min": 0,
+        "max": 160,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "brake-life",
+    "title": "Колодки и диски",
+    "category": "Состояние машины",
+    "description": "Толщина колодок или дисков для каждого колеса в миллиметрах.",
+    "settings": [
+      {
+        "key": "part",
+        "label": "Деталь",
+        "type": "select",
+        "default": "pads",
+        "choices": [
+          {
+            "value": "pads",
+            "label": "Колодки"
+          },
+          {
+            "value": "discs",
+            "label": "Диски"
+          }
+        ]
+      },
+      {
+        "key": "minMm",
+        "label": "Нижний порог, мм · 0 выключает",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.1
+      }
+    ]
+  },
+  {
+    "key": "tyre-sets",
+    "title": "Комплекты шин",
+    "category": "Состояние машины",
+    "description": "Текущий комплект шин и комплект, выбранный для следующего пит-стопа.",
+    "settings": [
+      {
+        "key": "showNext",
+        "label": "Показывать следующий комплект",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "electronics",
+    "title": "Уровни электроники",
+    "category": "Состояние машины",
+    "description": "Выбранные уровни TC, TC Cut, ABS и карта двигателя.",
+    "settings": [
+      {
+        "key": "showMap",
+        "label": "Показывать карту двигателя",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "damage",
+    "title": "Повреждения",
+    "category": "Состояние машины",
+    "description": "Схема показывает зоны, в которых ACC сообщает о повреждении.",
+    "settings": [
+      {
+        "key": "hideQuiet",
+        "label": "Скрывать при отсутствии повреждений",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "delta",
+    "title": "Дельта круга",
+    "category": "Темп",
+    "description": "Показывает, сколько времени выиграно или потеряно относительно круга сравнения ACC.",
+    "settings": [
+      {
+        "key": "range",
+        "label": "Граница шкалы, с",
+        "type": "number",
+        "default": 1,
+        "min": 0.2,
+        "max": 5,
+        "step": 0.1
+      }
+    ]
+  },
+  {
+    "key": "lap-times",
+    "title": "Времена кругов",
+    "category": "Темп",
+    "description": "Текущий, последний и лучший круг в одной компактной таблице.",
+    "settings": [
+      {
+        "key": "showLast",
+        "label": "Показывать последний круг",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showBest",
+        "label": "Показывать лучший круг",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "sector",
+    "title": "Последний сектор",
+    "category": "Темп",
+    "description": "Время последнего завершённого сектора и номер текущего сектора.",
+    "settings": []
+  },
+  {
+    "key": "lap",
+    "title": "Номер и валидность круга",
+    "category": "Темп",
+    "description": "Номер текущего круга. Отдельная подсказка появляется, если ACC сняла время.",
+    "settings": []
+  },
+  {
+    "key": "progress",
+    "title": "Прогресс круга",
+    "category": "Темп",
+    "description": "Текущая позиция на гоночном круге по шкале от старта до финиша.",
+    "settings": []
+  },
+  {
+    "key": "position",
+    "title": "Позиция и интервалы",
+    "category": "Гонка",
+    "description": "Позиция игрока и интервалы до машины впереди и позади по данным ACC.",
+    "settings": [
+      {
+        "key": "showGaps",
+        "label": "Показывать интервалы",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "session",
+    "title": "Таймер сессии",
+    "category": "Гонка",
+    "description": "Оставшееся время сессии ACC. В бессрочной тренировке показывает прочерк.",
+    "settings": []
+  },
+  {
+    "key": "flags",
+    "title": "Флаги",
+    "category": "Гонка",
+    "description": "Флаг, который ACC передаёт в текущий момент.",
+    "settings": [
+      {
+        "key": "hideQuiet",
+        "label": "Скрывать при отсутствии флага",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "pit-limiter",
+    "title": "Пит-лимитер",
+    "category": "Гонка",
+    "description": "Статус ограничителя и предупреждение, если лимитер выключен на пит-лейне.",
+    "settings": [
+      {
+        "key": "hideQuiet",
+        "label": "Скрывать вне пит-лейна",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "mandatory-pits",
+    "title": "Обязательные пит-стопы",
+    "category": "Гонка",
+    "description": "Количество обязательных остановок, которые ещё нужно выполнить.",
+    "settings": [
+      {
+        "key": "hideQuiet",
+        "label": "Скрывать, если остановок не осталось",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  {
+    "key": "radar",
+    "title": "Радар машин",
+    "category": "Гонка",
+    "description": "Ближайшие машины в координатах относительно вашего автомобиля.",
+    "settings": [
+      {
+        "key": "range",
+        "label": "Радиус, м",
+        "type": "number",
+        "default": 20,
+        "min": 8,
+        "max": 40,
+        "step": 1
+      },
+      {
+        "key": "hideQuiet",
+        "label": "Скрывать без машин в радиусе",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  {
+    "key": "map",
+    "title": "Мини-карта",
+    "category": "Гонка",
+    "description": "Рисует траекторию после полного валидного круга. Отмечает игрока и видимые машины.",
+    "settings": [
+      {
+        "key": "showCars",
+        "label": "Показывать другие машины",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  {
+    "key": "fuel",
+    "title": "Остаток топлива",
+    "category": "Топливо и условия",
+    "description": "Остаток в литрах. Цвет меняется при достижении заданного порога.",
+    "settings": [
+      {
+        "key": "warning",
+        "label": "Предупреждение, л",
+        "type": "number",
+        "default": 8,
+        "min": 0,
+        "max": 100,
+        "step": 0.5
+      }
+    ]
+  },
+  {
+    "key": "fuel-estimate",
+    "title": "Расход и запас кругов",
+    "category": "Топливо и условия",
+    "description": "Средний расход и приблизительное число оставшихся кругов по оценке ACC.",
+    "settings": [
+      {
+        "key": "warning",
+        "label": "Предупреждение, круги",
+        "type": "number",
+        "default": 2,
+        "min": 0,
+        "max": 20,
+        "step": 0.5
+      }
+    ]
+  },
+  {
+    "key": "fuel-plan",
+    "title": "План топлива",
+    "category": "Топливо и условия",
+    "description": "Оценка дозаправки на выбранное число кругов по расходу ACC с учётом резерва.",
+    "settings": [
+      {
+        "key": "laps",
+        "label": "Запланировано кругов",
+        "type": "number",
+        "default": 10,
+        "min": 1,
+        "max": 200,
+        "step": 1
+      },
+      {
+        "key": "reserve",
+        "label": "Резерв, л",
+        "type": "number",
+        "default": 2,
+        "min": 0,
+        "max": 50,
+        "step": 0.5
+      }
+    ]
+  },
+  {
+    "key": "conditions",
+    "title": "Состояние трассы и погода",
+    "category": "Топливо и условия",
+    "description": "Температура воздуха и асфальта, состояние покрытия и интенсивность дождя.",
+    "settings": []
+  },
+  {
+    "key": "tach-dial",
+    "title": "Стрелочный тахометр",
+    "category": "Управление",
+    "description": "Обороты двигателя на круговой шкале. Красная зона начинается у выбранного порога переключения.",
+    "settings": [
+      {
+        "key": "shiftAt",
+        "label": "Подсветка переключения, %",
+        "type": "number",
+        "default": 95,
+        "min": 50,
+        "max": 100,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "speed-dial",
+    "title": "Стрелочный спидометр",
+    "category": "Управление",
+    "description": "Скорость на стрелочной шкале с цифровым показанием в км/ч или милях/ч.",
+    "settings": []
+  },
+  {
+    "key": "shift-lights",
+    "title": "Огни переключения",
+    "category": "Управление",
+    "description": "Два ряда огней сходятся к центру. Вся линейка загорается у порога переключения.",
+    "settings": [
+      {
+        "key": "shiftAt",
+        "label": "Подсветка переключения, %",
+        "type": "number",
+        "default": 95,
+        "min": 50,
+        "max": 100,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "control-pad",
+    "title": "Тренажёр управления",
+    "category": "Управление",
+    "description": "Руль смещает точку влево и вправо. Газ поднимает её, тормоз опускает. Боковые шкалы показывают обе педали.",
+    "settings": []
+  },
+  {
+    "key": "lap-forecast",
+    "title": "Прогноз круга",
+    "category": "Темп",
+    "description": "Лучшее время плюс текущая дельта. На недействительном круге прогноз скрыт.",
+    "settings": []
+  },
+  {
+    "key": "intervals",
+    "title": "Интервалы соперников",
+    "category": "Гонка",
+    "description": "Разрывы до машин впереди и позади в секундах. Длина шкалы ограничена выбранным диапазоном.",
+    "settings": [
+      {
+        "key": "range",
+        "label": "Диапазон шкалы, с",
+        "type": "number",
+        "default": 3,
+        "min": 1,
+        "max": 30,
+        "step": 1
+      }
+    ]
+  },
+  {
+    "key": "dash-gt-elite",
+    "title": "GT Elite",
+    "category": "Панели",
+    "description": "Передача в центре, шкала оборотов с TC и ABS, скорость и настройки электроники.",
+    "settings": [],
+    "panelStyle": "gt"
+  },
+  {
+    "key": "dash-analog",
+    "title": "Analog Sport",
+    "category": "Панели",
+    "description": "Парные стрелочные приборы, центральная передача и запас топлива.",
+    "settings": [],
+    "panelStyle": "sport"
+  },
+  {
+    "key": "dash-formula",
+    "title": "Formula",
+    "category": "Панели",
+    "description": "Огни переключения, передача, дельта и разрывы до соперников.",
+    "settings": [],
+    "panelStyle": "sport"
+  },
+  {
+    "key": "dash-lcd",
+    "title": "Retro LCD",
+    "category": "Панели",
+    "description": "Сегментный дисплей со скоростью, передачей, оборотами и топливом.",
+    "settings": [],
+    "panelStyle": "lcd"
+  },
+  {
+    "key": "dash-minimal",
+    "title": "Minimal HUD",
+    "category": "Панели",
+    "description": "Прозрачная полоса скорости, передачи и оборотов для края экрана.",
+    "settings": [],
+    "panelStyle": "stealth"
+  },
+  {
+    "key": "dash-endurance-pro",
+    "title": "Endurance Pro",
+    "category": "Панели",
+    "description": "Прогноз круга, позиция, таймер, топливо и обязательные пит-стопы.",
+    "settings": [],
+    "panelStyle": "gt"
+  },
+  {
+    "key": "dash-trainer",
+    "title": "Driver Trainer",
+    "category": "Панели",
+    "description": "Сопоставляйте траекторию ввода с графиком педалей и срабатываниями TC и ABS.",
+    "settings": [],
+    "panelStyle": "sport"
+  },
+  {
+    "key": "dash-control",
+    "title": "Race Control",
+    "category": "Панели",
+    "description": "Радар, разрывы, позиция, флаги и оставшееся время сессии.",
+    "settings": [],
+    "panelStyle": "gt"
+  },
+  {
+    "key": "dash-gt-pro",
+    "title": "GT Pro · TC и ABS",
+    "category": "Панели",
+    "description": "Две независимые лампы над шкалой оборотов. Слева загорается TC, справа ABS. Ниже видны скорость, передача и настройки электроники.",
+    "settings": []
+  },
+  {
+    "key": "dash-sprint",
+    "title": "Спринт",
+    "category": "Панели",
+    "description": "Скорость, передача, обороты и лампы TC и ABS в одну строку у края экрана.",
+    "settings": []
+  },
+  {
+    "key": "dash-tower",
+    "title": "Вертикальные приборы",
+    "category": "Панели",
+    "description": "Узкая панель с крупной передачей, скоростью, топливом, педалями и тахометром с лампами TC и ABS.",
+    "settings": []
+  },
+  {
+    "key": "dash-qualifying",
+    "title": "Быстрый круг",
+    "category": "Панели",
+    "description": "Сравните дельту и времена кругов. Следите за последним сектором и валидностью текущего круга.",
+    "settings": []
+  },
+  {
+    "key": "dash-braking",
+    "title": "Точка торможения",
+    "category": "Панели",
+    "description": "Сопоставьте срабатывания TC и ABS с графиком педалей, температурой тормозов и толщиной колодок.",
+    "settings": []
+  },
+  {
+    "key": "dash-battle",
+    "title": "Борьба за позицию",
+    "category": "Панели",
+    "description": "Радар, позиция, интервалы и флаги для борьбы в плотной группе.",
+    "settings": []
+  },
+  {
+    "key": "dash-endurance",
+    "title": "Длинный заезд",
+    "category": "Панели",
+    "description": "Сверяйте время до конца сессии, остаток топлива, запас кругов и план дозаправки.",
+    "settings": []
+  },
+  {
+    "key": "dash-grip",
+    "title": "Сцепление с трассой",
+    "category": "Панели",
+    "description": "Сравните давление, температуру и проскальзывание колёс с ходом подвески и состоянием трассы.",
+    "settings": []
+  },
+  {
+    "key": "dash-pit",
+    "title": "Пит-стоп",
+    "category": "Панели",
+    "description": "Скорость и лимитер на въезде, обязательные остановки, следующий комплект шин и объём дозаправки.",
+    "settings": []
+  },
+  {
+    "key": "dash-track",
+    "title": "Обзор трассы",
+    "category": "Панели",
+    "description": "Положение машин на мини-карте, прогресс круга и время последнего сектора.",
+    "settings": []
+  },
+  {
+    "key": "dash-gt",
+    "title": "Приборы GT",
+    "category": "Панели",
+    "description": "Крупная передача, скорость и шкала оборотов в одной редактируемой панели.",
+    "settings": []
+  },
+  {
+    "key": "dash-compact",
+    "title": "Компактные приборы",
+    "category": "Панели",
+    "description": "Скорость, передача и обороты в узкой горизонтальной панели.",
+    "settings": []
+  },
+  {
+    "key": "dash-practice",
+    "title": "Панель тренировки",
+    "category": "Панели",
+    "description": "История педалей, положение руля и дельта круга.",
+    "settings": []
+  },
+  {
+    "key": "dash-tyres",
+    "title": "Шины и тормоза",
+    "category": "Панели",
+    "description": "Давление, температуры шин и тормозов в одном блоке.",
+    "settings": []
+  },
+  {
+    "key": "dash-race",
+    "title": "Контроль гонки",
+    "category": "Панели",
+    "description": "Позиция, время сессии, топливо и флаги в редактируемой панели.",
+    "settings": []
+  },
+  {
+    "key": "dash-custom",
+    "title": "Пустая панель",
+    "category": "Панели",
+    "description": "Соберите свою панель из виджетов и задайте размер каждой ячейки.",
+    "settings": []
+  }
+]

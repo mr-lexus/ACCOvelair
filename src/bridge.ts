@@ -3,7 +3,6 @@ import { ref, shallowRef } from 'vue'
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { demoData } from './widgets/demo'
-import type { TrackPath } from './widgets/telemetry-types'
 import {
   copy,
   defaults,
@@ -23,8 +22,6 @@ export const offlineEditing = ref(false)
 type Saved = { revision: number; config: Config | null }
 const previewKey = 'accoverlay.preview'
 let systemLocale = browserLocale
-let latestTrack = ''
-let cachedTrack: TrackPath | null = null
 function accept(saved: Saved) {
   if (saved.revision < revision.value) return
   const next = saved.config ? parseConfig(saved.config) : defaults()
@@ -48,7 +45,7 @@ export async function start() {
       })
       accept(await invoke<Saved>('get_config'))
       const channel = new Channel<Frame>()
-      channel.onmessage = receiveFrame
+      channel.onmessage = next => { frame.value = next }
       await invoke('subscribe', { channel })
     } else {
       const raw = localStorage.getItem(previewKey)
@@ -64,35 +61,6 @@ export async function start() {
     invalid.value = true
     error.value = e instanceof Error ? e.message : String(e)
   }
-}
-function receiveFrame(f: Frame) {
-  const data = f.telemetry
-  if (f.demo) {
-    const example = demoData(data.sampleMs ?? performance.now())
-    frame.value = { ...f, telemetry: {
-      ...data, sample: example.sample, sampleMs: example.sampleMs,
-      trackPath: example.trackPath, trackPathId: example.trackPathId,
-    } }
-    return
-  }
-  const key = `${data.sourceEpoch}:${data.trackPathId}`
-  if (key !== latestTrack) {
-    latestTrack = key
-    cachedTrack = null
-    if (data.trackPathId != null) {
-      void invoke<TrackPath | null>('get_track_path').then((path) => {
-        if (latestTrack !== key || path?.id !== data.trackPathId) return
-        cachedTrack = path
-        if (!frame.value.demo) frame.value = {
-          ...frame.value,
-          telemetry: { ...frame.value.telemetry, trackPath: path },
-        }
-      }).catch((e) => {
-        if (latestTrack === key) error.value = e instanceof Error ? e.message : String(e)
-      })
-    }
-  }
-  frame.value = { ...f, telemetry: { ...data, trackPath: cachedTrack } }
 }
 export async function persist(value: Config, base = revision.value) {
   const clean = parseConfig({ ...copy(value), locale: value.locale ?? locale.value })
@@ -117,6 +85,7 @@ export async function demo(enabled: boolean) {
   const f = initialFrame()
   f.demo = enabled
   f.aspect = innerWidth / innerHeight
+  f.viewportWidth = innerWidth
   if (enabled)
     f.telemetry = demoData(0)
   frame.value = f
@@ -136,12 +105,6 @@ export async function closeEditor() {
   }
   if (native) return invoke('end_edit')
   frame.value = { ...frame.value, editing: false }
-}
-export function reportPaint(observed: number) {
-  if (native)
-    void invoke('rendered', { observed }).catch((e) => {
-      error.value = e instanceof Error ? e.message : String(e)
-    })
 }
 export async function action(fn: () => unknown) {
   error.value = ''

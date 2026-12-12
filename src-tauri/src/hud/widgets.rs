@@ -1,0 +1,1134 @@
+mod instruments;
+mod plots;
+use super::{CATALOG, Dashboard, Data, Scene, Widget, addons, graphics::*};
+use serde_json::Value;
+use windows::core::Result;
+
+fn opt<'a>(key: &str, options: &'a Value, name: &str) -> &'a Value {
+    options
+        .get(name)
+        .or_else(|| {
+            CATALOG.get(key)?["settings"]
+                .as_array()?
+                .iter()
+                .find(|s| s["key"] == name)?
+                .get("default")
+        })
+        .unwrap_or(&Value::Null)
+}
+fn title_on(opts: &Value) -> bool {
+    opts["showTitle"]
+        .as_bool()
+        .unwrap_or(opts["labels"] != false)
+}
+fn header(opts: &Value) -> f32 {
+    if title_on(opts) { 16. } else { 0. }
+}
+fn natural(key: &str, opts: &Value) -> (f32, f32) {
+    let (w, h) = match key {
+        "tach-dial" | "speed-dial" => (176., 158.),
+        "control-pad" => (196., 164.),
+        "shift-lights" => (264., 40.),
+        "lap-forecast" => (184., 52.),
+        "intervals" => (190., 74.),
+        "gear" => (84., 42.),
+        "speed" | "fuel" => (118., 42.),
+        "rpm" if opts["showAssists"] == true => (232., 66.),
+        "rpm" => (174., 54.),
+        "inputs" => (210., if opts["labels"] == false { 84. } else { 99. }),
+        "pedals" if opts["direction"] == "horizontal" => {
+            (170., if opts["clutch"] == true { 66. } else { 49. })
+        }
+        "pedals" => (
+            if opts["clutch"] == true { 158. } else { 116. },
+            if opts["labels"] == false { 78. } else { 90. },
+        ),
+        "pressure" | "tyre-temp" | "brake-temp" | "suspension" | "wheel-slip" | "brake-life" => {
+            (149., 88.)
+        }
+        "damage" => (157., 78.),
+        "radar" => (156., 150.),
+        "map" => (234., 136.),
+        "lap-times" | "conditions" => (194., 74.),
+        "position" => (
+            if opt(key, opts, "showGaps") == true {
+                186.
+            } else {
+                84.
+            },
+            48.,
+        ),
+        "tyre-sets" => (158., 54.),
+        "electronics" => (172., 51.),
+        "flags" => (174., 38.),
+        "fuel-plan" | "fuel-estimate" | "sector" => (174., 65.),
+        "delta" | "steering" | "progress" => (145., 57.),
+        _ => (151., 43.),
+    };
+    (w, h + header(opts))
+}
+fn cell_size(key: &str, options: &Value, available: f32) -> (f32, f32) {
+    if key == "rpm" && options["showAssists"] == true && available < 210. {
+        return (available.max(140.), 92. + header(options));
+    }
+    if key == "position" && available <= 145. && opt(key, options, "showGaps") == true {
+        return (available, 82. + header(options));
+    }
+    if key == "electronics" && available <= 145. {
+        return (available, 84. + header(options));
+    }
+    natural(key, options)
+}
+fn panel_grid(w: &Widget, d: &Dashboard) -> (f32, Vec<f32>) {
+    let col = if w.key == "dash-compact" { 78. } else { 118. };
+    let mut heights = vec![
+        40.;
+        d.cells
+            .iter()
+            .map(|c| c.row.saturating_add(c.height).saturating_sub(1))
+            .max()
+            .unwrap_or(1)
+            .clamp(1, 6) as usize
+    ];
+    for c in &d.cells {
+        let (width, height) = cell_size(&c.key, &c.options, col * c.width as f32 - 4.);
+        let fit = ((col * c.width as f32 - 4.) / width).min(1.);
+        for row in heights
+            .iter_mut()
+            .skip(c.row.saturating_sub(1) as usize)
+            .take(c.height as usize)
+        {
+            *row = f32::max(*row, height * fit / c.height.max(1) as f32 + 4.);
+        }
+    }
+    (col, heights)
+}
+pub(super) fn size(_scene: &Scene, w: &Widget) -> (f32, f32) {
+    if let Some(d) = &w.dashboard {
+        let (col, rows) = panel_grid(w, d);
+        return (
+            col * d.columns as f32 + 12.,
+            rows.iter().sum::<f32>() + 12. + header(&w.options),
+        );
+    }
+    natural(&w.key, &w.options)
+}
+const TRACK: Color = 0x343e4c;
+const TILE: Color = 0x212933;
+const CELL: Color = 0x151b23;
+
+fn caption<'a>(scene: &Scene, w: &'a Widget) -> &'a str {
+    scene.tr(match w.key.as_str() {
+        "tach-dial" => "Тахометр",
+        "speed-dial" => "Спидометр",
+        "control-pad" => "Тренажёр",
+        "intervals" => "Интервалы",
+        "pedals" => "Педали",
+        "steering" => "Руль",
+        "pressure" => "Давление",
+        "tyre-temp" => "Шины",
+        "brake-temp" => "Тормоза",
+        "wheel-slip" => "Скольжение",
+        "coolant" => "Охлаждение",
+        "brake-life" if w.options["part"] == "discs" => "Диски",
+        "brake-life" => "Колодки",
+        "electronics" => "Электроника",
+        "lap" => "Круг",
+        "position" => "Позиция",
+        "session" => "Сессия",
+        "mandatory-pits" => "Пит-стопы",
+        "pit-limiter" => "Лимитер",
+        "radar" => "Радар",
+        "fuel" => "Топливо",
+        "fuel-estimate" => "Запас хода",
+        "conditions" => "Трасса и погода",
+        "dash-custom" => "Своя панель",
+        _ => return scene.title(&w.key),
+    })
+}
+struct Content<'a> {
+    scene: &'a Scene,
+    key: &'a str,
+    opts: &'a Value,
+    data: &'a Data,
+    style: &'a str,
+    accent: u32,
+    body_h: f32,
+    ink: u32,
+    muted: u32,
+    w: f32,
+    y: f32,
+}
+impl Content<'_> {
+    fn s(&self) -> &Value {
+        &self.data.sample
+    }
+    fn num(&self, k: &str) -> Option<f64> {
+        self.s()[k].as_f64()
+    }
+    fn option(&self, k: &str) -> &Value {
+        opt(self.key, self.opts, k)
+    }
+    fn n(&self, k: &str) -> f64 {
+        self.option(k).as_f64().unwrap_or_default()
+    }
+    fn tr<'a>(&self, s: &'a str) -> &'a str {
+        self.scene.tr(s)
+    }
+    fn fmt(&self, v: Option<f64>, dec: usize) -> String {
+        v.filter(|x| x.is_finite())
+            .map(|x| {
+                let s = format!("{x:.dec$}");
+                if self.scene.locale == "en" {
+                    s
+                } else {
+                    s.replace('.', ",")
+                }
+            })
+            .unwrap_or_else(|| "—".into())
+    }
+    fn number(&self, k: &str, dec: usize) -> String {
+        self.fmt(self.num(k), dec)
+    }
+    fn interval(&self, k: &str, signed: bool) -> String {
+        self.num(k)
+            .map(|v| {
+                format!(
+                    "{}{} {}",
+                    if v < 0. {
+                        "−"
+                    } else if signed && v > 0. {
+                        "+"
+                    } else {
+                        ""
+                    },
+                    self.fmt(Some(v.abs() / 1000.), 3),
+                    self.tr("с")
+                )
+            })
+            .unwrap_or_else(|| "—".into())
+    }
+    fn temperature(&self, v: Option<f64>) -> String {
+        self.fmt(
+            v.map(|n| {
+                if self.scene.units["temperature"] == "f" {
+                    n * 1.8 + 32.
+                } else {
+                    n
+                }
+            }),
+            0,
+        )
+    }
+    fn temp_unit(&self) -> &str {
+        if self.scene.units["temperature"] == "f" {
+            "°F"
+        } else {
+            "°C"
+        }
+    }
+    fn visible(&self) -> bool {
+        if self.scene.editing || self.option("hideQuiet") != true || self.s().is_null() {
+            return true;
+        }
+        match self.key {
+            "damage" => !self.s()["damage"]
+                .as_array()
+                .is_some_and(|a| a.iter().all(|v| v.as_f64() == Some(0.))),
+            "flags" => self.s()["flag"] != "Нет флага",
+            "pit-limiter" => self.s()["inPitLane"] != false || self.s()["pitLimiter"] != false,
+            "mandatory-pits" => self.num("mandatoryPits") != Some(0.),
+            "radar" => !self.s()["radar"]
+                .as_array()
+                .is_some_and(|a| a.iter().all(|v| dist(v) > self.n("range"))),
+            _ => true,
+        }
+    }
+    fn reading(&self, p: &mut Painter, value: &str, unit: &str, ink: u32) -> Result<()> {
+        let w = self.w;
+        let y = self.y;
+        if self.style == "lcd"
+            && matches!(self.key, "gear" | "speed" | "fuel" | "rpm")
+            && self.segments(p, value, unit, ink)?
+        {
+            return Ok(());
+        }
+        let len = value.chars().count();
+        if self.key == "gear" {
+            let h = self.body_h;
+            return p.text(
+                value,
+                0.,
+                header(self.opts),
+                w,
+                h,
+                (h * 0.94).min(w * 0.88),
+                ink,
+                true,
+                true,
+            );
+        }
+        if self.key == "speed" && self.body_h >= 74. {
+            return self.speed_stack(p, value, unit);
+        }
+        let size = match self.key {
+            "speed" if len >= 4 => 26.,
+            "speed" => 35.,
+            "lap" if len >= 4 => 20.,
+            "fuel" if len >= 5 => 30.,
+            "fuel" | "coolant" | "lap" | "mandatory-pits" => 33.,
+            "position" if len >= 4 => 22.,
+            "position" => 30.,
+            "session" if len <= 5 => 32.,
+            "session" if w <= 120. => 21.,
+            "fuel-estimate" if w <= 130. && len > 4 => 19.,
+            "delta" if len >= 10 => 18.,
+            "delta" if w < 140. || len == 9 => 23.,
+            "sector" | "session" => 25.,
+            "fuel-plan" | "fuel-estimate" if len >= 7 => 20.,
+            "fuel-plan" | "fuel-estimate" if len > 4 => 24.,
+            _ => 27.,
+        };
+        let single = matches!(
+            self.key,
+            "speed" | "fuel" | "coolant" | "lap" | "mandatory-pits" | "session"
+        );
+        let stacked = self.key == "fuel-estimate" && w <= 130.;
+        let top = if single {
+            header(self.opts) + (self.body_h - 40.) / 2.
+        } else if stacked {
+            y - 11.
+        } else {
+            y - 5.
+        };
+        let center = stacked || matches!(self.key, "session" | "delta");
+        p.text(value, 9., top, w - 18., 40., size, ink, true, center)?;
+        if self.key == "lap" && self.s()["validLap"] == true {
+            let x = w - 20.;
+            let y = top + 20.;
+            p.circle(x, y, 10., 0x123a34, true);
+            p.line((x - 5., y), (x - 1., y + 4.), 2., GOOD);
+            p.line((x - 1.5, y + 4.), (x + 5., y - 4.), 2., GOOD);
+        }
+        if self.key == "progress" {
+            for row in 0..3 {
+                for col in 0..5 {
+                    let color = if (row + col) % 2 == 0 {
+                        self.muted
+                    } else {
+                        TRACK
+                    };
+                    p.rect(
+                        w - 35. + col as f32 * 5.,
+                        top + 13. + row as f32 * 5.,
+                        5.,
+                        5.,
+                        color,
+                    );
+                }
+            }
+        }
+        if stacked {
+            p.text(unit, 0., top + 31., w, 14., 10., self.muted, false, true)?;
+        } else if !unit.is_empty() {
+            let warning = self.key == "lap";
+            p.right(
+                unit,
+                9.,
+                top + 5.,
+                w - 19.,
+                30.,
+                if self.key == "fuel" {
+                    16.
+                } else if self.key == "lap" {
+                    10.
+                } else {
+                    12.
+                },
+                if warning { HOT } else { self.muted },
+                false,
+            )?;
+        }
+        Ok(())
+    }
+    fn speed_stack(&self, p: &mut Painter, value: &str, unit: &str) -> Result<()> {
+        let y = header(self.opts) + (self.body_h - 70.) / 2.;
+        p.text(value, 0., y, self.w, 51., 48., self.ink, true, true)?;
+        p.text(unit, 0., y + 49., self.w, 20., 13., self.muted, false, true)
+    }
+    fn row(&self, p: &mut Painter, index: usize, name: &str, value: &str, ink: u32) -> Result<()> {
+        let y = self.y + index as f32 * 20.;
+        if index == 0 {
+            p.rounded(6., y, self.w - 12., 20., 3., TILE);
+        }
+        p.text(
+            self.tr(name),
+            11.,
+            y,
+            self.w * 0.48,
+            20.,
+            11.,
+            self.muted,
+            false,
+            false,
+        )?;
+        p.right(
+            value,
+            self.w * 0.45,
+            y,
+            self.w * 0.55 - 11.,
+            20.,
+            16.,
+            ink,
+            true,
+        )
+    }
+    fn detail(&self, p: &mut Painter, s: &str) -> Result<()> {
+        let narrow = self.w <= 130.;
+        let y = self.y + if narrow { 37. } else { 32. };
+        p.rect(10., y, self.w - 20., 1., TRACK);
+        p.text(
+            s,
+            10.,
+            y + 2.,
+            self.w - 20.,
+            20.,
+            if narrow { 9. } else { 11. },
+            self.muted,
+            false,
+            narrow,
+        )
+    }
+    fn main(&self, p: &mut Painter) -> Result<()> {
+        let s = self.s();
+        let key = self.key;
+        let ink = self.ink;
+        let reading = |p: &mut Painter, v: String, u: &str, c| self.reading(p, &v, self.tr(u), c);
+        match key {
+            "tach-dial" | "speed-dial" => self.dial(p)?,
+            "control-pad" => self.control_pad(p)?,
+            "shift-lights" => self.shift_lights(p)?,
+            "lap-forecast" => self.forecast(p)?,
+            "intervals" => self.intervals(p)?,
+            "speed" => {
+                let mph = self.scene.units["speed"] == "mph";
+                reading(
+                    p,
+                    self.fmt(
+                        self.num("speedKmh")
+                            .map(|v| if mph { v / 1.609344 } else { v }),
+                        0,
+                    ),
+                    if mph { "миль/ч" } else { "км/ч" },
+                    ink,
+                )?;
+            }
+            "gear" => reading(
+                p,
+                match s["gear"].as_i64() {
+                    Some(-1) => "R".into(),
+                    Some(0) => "N".into(),
+                    _ => self.number("gear", 0),
+                },
+                "",
+                ink,
+            )?,
+            "rpm" => {
+                let fraction = self
+                    .num("rpm")
+                    .zip(self.num("maxRpm").filter(|n| *n > 0.))
+                    .map_or(0., |(v, m)| (v / m).clamp(0., 1.));
+                let shift = fraction * 100. >= self.n("shiftAt");
+                let color = if shift { HOT } else { ink };
+                let strip_y = if self.option("showAssists") == true {
+                    self.rpm_lights(p, color)?
+                } else {
+                    reading(p, self.number("rpm", 0), "об/мин", color)?;
+                    self.y + 32.
+                };
+                p.rev_strip(
+                    10.,
+                    strip_y,
+                    self.w - 19.,
+                    9.,
+                    if self.w > 250. { 32 } else { 18 },
+                    fraction,
+                    if shift { HOT } else { self.accent },
+                    TRACK,
+                );
+            }
+            "pedals" => self.pedals(p)?,
+            "inputs" => self.trace(p)?,
+            "pressure" | "tyre-temp" | "brake-temp" | "wheel-slip" | "suspension"
+            | "brake-life" => self.corners(p)?,
+            "radar" | "map" => self.spatial(p)?,
+            "steering" | "progress" | "delta" => {
+                let steer = key == "steering";
+                let delta = key == "delta";
+                let v = self.num(if steer {
+                    "steering"
+                } else if delta {
+                    "deltaMs"
+                } else {
+                    "progress"
+                });
+                let c = if delta && v.is_some_and(|v| v < 0.) {
+                    GOOD
+                } else if delta && v.is_some_and(|v| v > 0.) {
+                    HOT
+                } else {
+                    ink
+                };
+                let value = if delta {
+                    self.interval("deltaMs", true)
+                } else {
+                    v.map(|n| self.fmt(Some(n.abs() * 100.), 0) + "%")
+                        .unwrap_or_else(|| "—".into())
+                };
+                reading(
+                    p,
+                    value,
+                    if steer && v.is_some_and(|n| n < 0.) {
+                        "влево"
+                    } else if steer && v.is_some_and(|n| n > 0.) {
+                        "вправо"
+                    } else {
+                        ""
+                    },
+                    c,
+                )?;
+                let width = self.w - 20.;
+                let mid = 10. + width / 2.;
+                let y = self.y + 36.;
+                p.rounded(10., y, width, 5., 2., TRACK);
+                for i in 1..10 {
+                    let x = 10. + width * i as f32 / 10.;
+                    p.rect(x, y - 4., 1., 2., TRACK);
+                }
+                if let Some(v) = v {
+                    if delta {
+                        let extent = ((v.abs() / 1000. / self.n("range").max(0.01)).min(1.) as f32)
+                            * width
+                            / 2.;
+                        p.rect(if v < 0. { mid - extent } else { mid }, y, extent, 5., c);
+                    } else if steer {
+                        p.rect(
+                            mid + v.clamp(-1., 1.) as f32 * width / 2. - 2.,
+                            y - 2.,
+                            4.,
+                            9.,
+                            self.accent,
+                        );
+                    } else {
+                        p.rect(10., y, width * v.clamp(0., 1.) as f32, 5., self.accent);
+                    }
+                }
+                if delta || steer {
+                    p.rect(mid - 0.75, y - 3., 1.5, 11., WHITE);
+                }
+            }
+            "coolant" => reading(
+                p,
+                self.temperature(self.num("coolantC")),
+                self.temp_unit(),
+                if self.n("highC") > 0.
+                    && self.num("coolantC").is_some_and(|n| n >= self.n("highC"))
+                {
+                    WARN
+                } else {
+                    ink
+                },
+            )?,
+            "tyre-sets" => {
+                self.row(p, 0, "На машине", &self.number("currentTyreSet", 0), ink)?;
+                if self.option("showNext") == true {
+                    self.row(p, 1, "На пит-стоп", &self.number("strategyTyreSet", 0), ink)?;
+                }
+            }
+            "electronics" => {
+                let cols = if self.option("showMap") == true { 4 } else { 3 };
+                let per_row = if self.w <= 145. { 2 } else { cols };
+                let width = (self.w - 12.) / per_row as f32;
+                for (i, (k, label)) in [
+                    ("tcLevel", "TC"),
+                    ("tcCut", "TC CUT"),
+                    ("absLevel", "ABS"),
+                    ("engineMap", "MAP"),
+                ]
+                .iter()
+                .take(cols)
+                .enumerate()
+                {
+                    let x = 7.5 + (i % per_row) as f32 * width;
+                    let y = self.y + (i / per_row) as f32 * 36.;
+                    p.rounded(x, y, width - 3., 34., 3., TILE);
+                    p.text(
+                        label,
+                        x,
+                        y + 1.,
+                        width - 3.,
+                        12.,
+                        9.,
+                        self.muted,
+                        false,
+                        true,
+                    )?;
+                    p.text(
+                        &self.number(k, 0),
+                        x,
+                        y + 11.,
+                        width - 3.,
+                        23.,
+                        20.,
+                        ink,
+                        true,
+                        true,
+                    )?;
+                }
+            }
+            "damage" => {
+                for (i, (name, col, row)) in [
+                    ("Перед", 1, 0),
+                    ("Зад", 1, 2),
+                    ("Слева", 0, 1),
+                    ("Справа", 2, 1),
+                    ("Центр", 1, 1),
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let width = (self.w - 16.) / 3.;
+                    let x = 8. + *col as f32 * width;
+                    let y = self.y + 1. + *row as f32 * 21.;
+                    let v = s["damage"][i].as_f64();
+                    p.rounded(
+                        x,
+                        y,
+                        width - 2.,
+                        19.,
+                        3.,
+                        if v.is_some_and(|n| n > 0.) {
+                            0xbc3049
+                        } else {
+                            TILE
+                        },
+                    );
+                    p.text(
+                        if v.is_some() { self.tr(name) } else { "—" },
+                        x,
+                        y,
+                        width - 2.,
+                        19.,
+                        10.,
+                        ink,
+                        false,
+                        true,
+                    )?;
+                }
+            }
+            "lap-times" => {
+                let mut i = 0;
+                for (k, label, visible) in [
+                    ("currentLapMs", "Текущий", true),
+                    ("lastLapMs", "Последний", self.option("showLast") == true),
+                    ("bestLapMs", "Лучший", self.option("showBest") == true),
+                ] {
+                    if visible {
+                        self.row(
+                            p,
+                            i,
+                            label,
+                            &lap_time(self.num(k)),
+                            if k == "bestLapMs" { GOOD } else { ink },
+                        )?;
+                        i += 1;
+                    }
+                }
+            }
+            "sector" => {
+                reading(p, lap_time(self.num("sectorMs")), "", ink)?;
+                self.detail(
+                    p,
+                    &format!(
+                        "{}  {}",
+                        self.tr("Текущий сектор"),
+                        self.number("sector", 0)
+                    ),
+                )?;
+            }
+            "lap" => reading(
+                p,
+                self.number("lap", 0),
+                if s["validLap"] == false {
+                    "Невалидный"
+                } else {
+                    ""
+                },
+                ink,
+            )?,
+            "position" => {
+                reading(
+                    p,
+                    self.num("position")
+                        .map_or("—".into(), |v| format!("P{v:.0}")),
+                    "",
+                    ink,
+                )?;
+                if self.option("showGaps") == true {
+                    let stacked = self.w <= 145.;
+                    let x = if stacked { 10. } else { 65. };
+                    let value_x = if stacked { 53. } else { self.w - 74. };
+                    for (i, (name, k)) in [("Впереди", "gapAheadMs"), ("Позади", "gapBehindMs")]
+                        .iter()
+                        .enumerate()
+                    {
+                        let y = self.y + if stacked { 31. } else { 0. } + i as f32 * 17.;
+                        p.text(
+                            self.tr(name),
+                            x,
+                            y,
+                            value_x - x - 3.,
+                            17.,
+                            10.,
+                            self.muted,
+                            false,
+                            false,
+                        )?;
+                        let gap = self.interval(k, false);
+                        p.right(
+                            &gap,
+                            value_x,
+                            y,
+                            self.w - value_x - 8.,
+                            17.,
+                            if gap.chars().count() > 8 { 10. } else { 13. },
+                            ink,
+                            true,
+                        )?;
+                    }
+                }
+            }
+            "session" => {
+                let value = self
+                    .num("sessionMs")
+                    .filter(|n| *n >= 0.)
+                    .map(|ms| {
+                        let s = (ms / 1000.).ceil() as i64;
+                        format!(
+                            "{}{:02}:{:02}",
+                            if s >= 3600 {
+                                format!("{}:", s / 3600)
+                            } else {
+                                String::new()
+                            },
+                            s / 60 % 60,
+                            s % 60
+                        )
+                    })
+                    .unwrap_or_else(|| "—".into());
+                reading(p, value, "", ink)?;
+            }
+            "flags" | "pit-limiter" => {
+                let (name, c) = if key == "flags" {
+                    let f = s["flag"].as_str().unwrap_or("—");
+                    (
+                        f,
+                        if ["Красн", "Чёрн", "Штраф"].iter().any(|v| f.contains(v)) {
+                            HOT
+                        } else if f.contains("Жёлт") || f.contains("Оранж") {
+                            WARN
+                        } else if f.contains("Син") {
+                            BLUE
+                        } else if f.contains("Зелён") {
+                            GOOD
+                        } else {
+                            ink
+                        },
+                    )
+                } else {
+                    match s["pitLimiter"].as_bool() {
+                        Some(true) => ("Включён", GOOD),
+                        Some(false) => {
+                            ("Выключен", if s["inPitLane"] == true { WARN } else { ink })
+                        }
+                        None => ("—", ink),
+                    }
+                };
+                let flag = key == "flags";
+                let y = self.y + if flag { 0. } else { 2. };
+                p.opacity = 0.13;
+                p.rounded(7., y, self.w - 14., 25., 4., c);
+                p.opacity = 1.;
+                if flag {
+                    p.rect(13., y + 6., 1.5, 14., c);
+                    p.rect(15., y + 6., 9., 8., c);
+                } else {
+                    p.circle(18., y + 12.5, 4., c, true);
+                }
+                p.text(
+                    self.tr(name),
+                    29.,
+                    y,
+                    self.w - 39.,
+                    25.,
+                    if flag && self.w < 200. { 11.5 } else { 14. },
+                    c,
+                    false,
+                    false,
+                )?;
+            }
+            "mandatory-pits" => reading(
+                p,
+                self.number("mandatoryPits", 0),
+                "осталось",
+                if self.num("mandatoryPits").is_some_and(|v| v > 0.) {
+                    WARN
+                } else {
+                    ink
+                },
+            )?,
+            "fuel" | "fuel-estimate" | "fuel-plan" => {
+                let v = match key {
+                    "fuel" => self.num("fuelLiters"),
+                    "fuel-estimate" => self.num("fuelLaps"),
+                    _ => self
+                        .num("fuelPerLap")
+                        .zip(self.num("fuelLiters"))
+                        .map(|(per, fuel)| {
+                            (self.n("laps") * per + self.n("reserve") - fuel).max(0.)
+                        }),
+                };
+                let warning = v.is_some_and(|v| {
+                    if key == "fuel-plan" {
+                        v > 0.
+                    } else {
+                        v < self.n("warning")
+                    }
+                });
+                reading(
+                    p,
+                    self.fmt(v, 1),
+                    match key {
+                        "fuel" => "л",
+                        "fuel-plan" => "л добавить",
+                        _ => "круга ≈",
+                    },
+                    if warning { WARN } else { ink },
+                )?;
+                if key == "fuel-estimate" {
+                    self.detail(
+                        p,
+                        &format!(
+                            "{}  {} {}",
+                            self.tr("Расход"),
+                            self.number("fuelPerLap", 2),
+                            self.tr("л/круг")
+                        ),
+                    )?;
+                }
+                if key == "fuel-plan" && self.opts["labels"] != false {
+                    self.detail(
+                        p,
+                        &format!(
+                            "{} × {} {} {} {}",
+                            self.n("laps"),
+                            self.number("fuelPerLap", 2),
+                            self.tr("л +"),
+                            self.n("reserve"),
+                            self.tr("л")
+                        ),
+                    )?;
+                }
+            }
+            "conditions" => {
+                for (i, (k, name)) in [("airTempC", "Воздух"), ("roadTempC", "Асфальт")]
+                    .iter()
+                    .enumerate()
+                {
+                    self.row(
+                        p,
+                        i,
+                        name,
+                        &format!("{} {}", self.temperature(self.num(k)), self.temp_unit()),
+                        ink,
+                    )?;
+                }
+                let grip = match s["grip"].as_str() {
+                    Some("Оптимальное сцепление") => "Оптимально",
+                    Some(value) => value,
+                    None => "—",
+                };
+                let status = format!(
+                    "{}  ·  {}",
+                    self.tr(grip),
+                    self.tr(s["rain"].as_str().unwrap_or("—"))
+                );
+                p.text(
+                    &status,
+                    10.,
+                    self.y + 41.,
+                    self.w - 20.,
+                    17.,
+                    if status.chars().count() > 27 {
+                        10.
+                    } else {
+                        11.
+                    },
+                    self.muted,
+                    false,
+                    false,
+                )?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+fn lap_time(ms: Option<f64>) -> String {
+    ms.filter(|n| *n >= 0.)
+        .map(|n| {
+            let t = n as i64;
+            format!("{}:{:02}.{:03}", t / 60000, t / 1000 % 60, t % 1000)
+        })
+        .unwrap_or_else(|| "—".into())
+}
+fn xy(v: &Value) -> (f32, f32) {
+    (
+        v["x"].as_f64().unwrap_or_default() as f32,
+        v["y"].as_f64().unwrap_or_default() as f32,
+    )
+}
+fn dist(v: &Value) -> f64 {
+    let (x, y) = xy(v);
+    x.hypot(y) as f64
+}
+
+pub(super) fn draw(
+    p: &mut Painter,
+    scene: &Scene,
+    w: &Widget,
+    data: &Data,
+    width: f32,
+    height: f32,
+) -> Result<bool> {
+    let style = w.options["panelStyle"].as_str().unwrap_or("theme");
+    p.lcd = style == "lcd";
+    let result = draw_field(p, scene, w, data, width, height, None);
+    p.lcd = false;
+    result
+}
+fn draw_field(
+    p: &mut Painter,
+    scene: &Scene,
+    w: &Widget,
+    data: &Data,
+    width: f32,
+    height: f32,
+    parent_style: Option<&str>,
+) -> Result<bool> {
+    let embedded = parent_style.is_some();
+    let style = parent_style
+        .or_else(|| w.options["panelStyle"].as_str())
+        .unwrap_or("theme");
+    let gt = style == "gt" || (style == "theme" && scene.theme == "gt90");
+    let stealth = style == "stealth";
+    let accent = color(
+        &w.accent,
+        match style {
+            "sport" => 0x41e4eb,
+            "lcd" => 0xd7f589,
+            "stealth" => WHITE,
+            "gt" => 0xffb042,
+            _ if gt => 0xe9ac5e,
+            _ => 0xb4f779,
+        },
+    );
+    let gear = w.key == "gear";
+    let h = header(&w.options);
+    let valign = if w.dashboard.is_none() {
+        (height - cell_size(&w.key, &w.options, width).1).max(0.) / 2.
+    } else {
+        0.
+    };
+    let ctx = Content {
+        scene,
+        key: &w.key,
+        opts: &w.options,
+        data,
+        style,
+        accent,
+        body_h: height - h,
+        ink: if gear && stealth {
+            accent
+        } else if gear {
+            contrast(accent)
+        } else {
+            WHITE
+        },
+        muted: if gear { contrast(accent) } else { MUTED },
+        w: width,
+        y: h + 6. + valign,
+    };
+    if !ctx.visible() {
+        return Ok(false);
+    }
+    if !CATALOG.contains_key(&w.key) {
+        if addons::draw(p, scene, w, data, width, height)? {
+            return Ok(true);
+        }
+        if !scene.editing {
+            return Ok(false);
+        }
+        p.text(
+            &format!("{} {}", w.key, scene.tr("· Недоступен")),
+            2.,
+            0.,
+            width - 4.,
+            height,
+            12.,
+            MUTED,
+            false,
+            false,
+        )?;
+        return Ok(true);
+    }
+    if w.dashboard.as_ref().is_some_and(|d| d.cells.is_empty()) && !scene.editing {
+        return Ok(false);
+    }
+    let panel = w.dashboard.is_some();
+    let radius = if matches!(style, "sport" | "lcd") {
+        1.
+    } else if embedded {
+        4.
+    } else if gt {
+        6.
+    } else {
+        10.
+    };
+    let surface = if gear {
+        accent
+    } else if style == "sport" {
+        if embedded { 0x101f2a } else { 0x060c14 }
+    } else if style == "gt" {
+        if embedded { 0x1d1b19 } else { 0x100f0e }
+    } else if embedded {
+        CELL
+    } else if gt {
+        DARK
+    } else {
+        0x0d1521
+    };
+    if !embedded && !gear {
+        p.opacity = 0.96;
+    }
+    if !stealth {
+        p.rounded(0., 0., width, height, radius, surface);
+    } else if embedded {
+        p.opacity = 0.38;
+        p.rounded(1., 1., width - 2., height - 2., 4., DARK);
+    }
+    p.opacity = 1.;
+    if embedded && style == "sport" && !gear {
+        p.rect(0., 0., 2., height, accent);
+    }
+    if !embedded && !gear && !stealth {
+        p.outline(width, height, radius, TRACK);
+    }
+    if h == 0. && !embedded && !gear && !stealth && !w.accent.is_null() {
+        p.rounded(1., height / 2. - 10., 3., 20., 1.5, accent);
+    }
+    if h > 0. {
+        let start = if embedded { 9. } else { 24. };
+        let mark = if gear { ctx.ink } else { accent };
+        if !embedded {
+            if gt {
+                for x in [9., 14.] {
+                    p.line((x, 15.), (x + 4., 7.), 3., mark);
+                }
+            } else {
+                p.rounded(10., 6., 5., 10., 2.5, mark);
+            }
+        }
+        let title = caption(scene, w).to_uppercase();
+        p.text(
+            &title,
+            start,
+            2.,
+            width - start - 5.,
+            18.,
+            if panel { 11. } else { 10. },
+            if panel { WHITE } else { ctx.muted },
+            false,
+            false,
+        )?;
+        if panel && width >= 240. {
+            for i in 0..10 {
+                let x = width - 15. - i as f32 * 6.;
+                p.line(
+                    (x, 15.),
+                    (x + 4., 7.),
+                    3.,
+                    if i < 2 { accent } else { TRACK },
+                );
+            }
+        }
+    }
+    if let Some(d) = &w.dashboard {
+        let (col, rows) = panel_grid(w, d);
+        let (ox, oy, scale) = p.origin;
+        if d.cells.is_empty() {
+            p.text(
+                scene.tr("Добавьте поля в конструкторе"),
+                7.,
+                h + 6.,
+                width - 14.,
+                36.,
+                12.,
+                MUTED,
+                false,
+                true,
+            )?;
+        }
+        for cell in &d.cells {
+            let begin = cell.row.saturating_sub(1) as usize;
+            let end = (begin + cell.height as usize).min(rows.len());
+            if begin >= end {
+                continue;
+            }
+            let area_w = col * cell.width as f32 - 4.;
+            let (cw, ch) = cell_size(&cell.key, &cell.options, area_w);
+            let area_h = rows[begin..end].iter().sum::<f32>() - 4.;
+            // Use spare row height for readable type in narrow dashboard columns.
+            let min_width = match cell.key.as_str() {
+                "session" | "fuel-estimate" | "pit-limiter" => 114.,
+                "position" if opt(&cell.key, &cell.options, "showGaps") == true => cw.max(114.),
+                "electronics" => cw.max(114.),
+                "delta" => 124.,
+                _ => cw,
+            };
+            let fit = (area_w / min_width).min(area_h / ch).clamp(0.01, 1.);
+            let x = 8. + col * cell.column.saturating_sub(1) as f32;
+            let y = h + 8. + rows[..begin].iter().sum::<f32>();
+            p.transform(ox + x * scale, oy + y * scale, scale * fit);
+            let field = Widget {
+                key: cell.key.clone(),
+                options: cell.options.clone(),
+                accent: w.accent.clone(),
+                ..Default::default()
+            };
+            draw_field(
+                p,
+                scene,
+                &field,
+                data,
+                area_w / fit,
+                area_h / fit,
+                Some(style),
+            )?;
+        }
+        p.transform(ox, oy, scale);
+    } else {
+        ctx.main(p)?;
+    }
+    Ok(true)
+}

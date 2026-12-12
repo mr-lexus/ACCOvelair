@@ -1,0 +1,407 @@
+mod addons;
+mod graphics;
+mod widgets;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+pub use graphics::GameSurface;
+use graphics::{Painter, color};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{HashMap, VecDeque};
+use std::sync::LazyLock;
+use windows::core::Result as WinResult;
+
+#[derive(Default, Clone, Copy, Serialize, Deserialize, Debug)]
+pub struct Point {
+    pub x: f32,
+    pub y: f32,
+}
+#[derive(Clone, Deserialize, Default, Debug)]
+#[serde(default)]
+pub struct Widget {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub id: String,
+    pub key: String,
+    pub at: Point,
+    pub end: Option<Point>,
+    pub color: Value,
+    pub lamps: Vec<Value>,
+    pub options: Value,
+    pub dashboard: Option<Dashboard>,
+    pub enabled: Option<bool>,
+    pub scale: Option<f32>,
+    pub opacity: Option<f32>,
+    pub accent: Value,
+}
+#[derive(Clone, Deserialize, Debug)]
+pub struct Dashboard {
+    pub columns: u32,
+    pub cells: Vec<Cell>,
+}
+#[derive(Clone, Deserialize, Debug)]
+pub struct Cell {
+    pub key: String,
+    pub column: u32,
+    pub row: u32,
+    pub width: u32,
+    pub height: u32,
+    pub options: Value,
+}
+
+#[derive(Default, Clone, Deserialize)]
+#[serde(default)]
+pub struct Scene {
+    pub widgets: Vec<Widget>,
+    pub grid: bool,
+    pub editing: bool,
+    pub locale: String,
+    pub theme: String,
+    pub units: Value,
+}
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Data {
+    pub sample: Value,
+    pub tc_active: Option<bool>,
+    pub abs_active: Option<bool>,
+    pub track_path: Value,
+    pub history: VecDeque<Probe>,
+}
+#[derive(Clone, Copy, Default, Deserialize)]
+pub struct Probe {
+    pub time: i64,
+    pub throttle: Option<f64>,
+    pub brake: Option<f64>,
+    pub clutch: Option<f64>,
+    pub tc: bool,
+    pub abs: bool,
+}
+#[derive(Serialize, Debug)]
+pub struct Region {
+    pub id: String,
+    pub kind: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub at: Point,
+    pub end: Option<Point>,
+}
+#[derive(Deserialize)]
+pub struct Request {
+    pub scene: Scene,
+    pub data: Data,
+    pub width: u32,
+    pub height: u32,
+    pub scale: f32,
+    #[serde(default)]
+    pub tile: bool,
+}
+#[derive(Serialize)]
+pub struct Preview {
+    pub png: String,
+    pub width: u32,
+    pub height: u32,
+    pub regions: Vec<Region>,
+}
+
+static CATALOG: LazyLock<HashMap<String, Value>> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<Value>>(include_str!("../../../src/widgets/catalog-data.json"))
+        .expect("widget catalog")
+        .into_iter()
+        .map(|v| (v["key"].as_str().unwrap().into(), v))
+        .collect()
+});
+static EN: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../src/locales.en.json")).expect("English messages")
+});
+impl Scene {
+    pub fn tr<'a>(&self, s: &'a str) -> &'a str {
+        if self.locale == "en" {
+            EN.get(s).map(String::as_str).unwrap_or(s)
+        } else {
+            s
+        }
+    }
+    pub fn title<'a>(&self, key: &'a str) -> &'a str {
+        self.tr(CATALOG
+            .get(key)
+            .and_then(|v| v["title"].as_str())
+            .unwrap_or(key))
+    }
+    pub fn from_profile(
+        profile: &Value,
+        car: &str,
+        aspect: f64,
+        locale: &str,
+    ) -> Result<Self, String> {
+        let layout = &profile["layouts"][profile["activeLayoutId"].as_str().unwrap_or("")];
+        let car = &profile["cars"][car];
+        let view = &car["views"][car["active"].as_str().unwrap_or("")];
+        let mode = match layout["guideMode"].as_str() {
+            Some("car-view") | None => view["preset"].as_str().unwrap_or("markers"),
+            Some(mode) => mode,
+        };
+        let guide = match mode {
+            "grid" | "gates" => &view["presets"][mode],
+            "markers" => view,
+            _ => &Value::Null,
+        };
+        let mut scene = Self {
+            locale: locale.into(),
+            theme: layout["theme"].as_str().unwrap_or("classic").into(),
+            units: profile["units"].clone(),
+            grid: mode == "grid",
+            ..Default::default()
+        };
+        let mut extend = |value: &Value| -> Result<(), String> {
+            if let Some(list) = value.as_array() {
+                for v in list {
+                    if v["enabled"] != false {
+                        scene
+                            .widgets
+                            .push(serde_json::from_value(v.clone()).map_err(|e| e.to_string())?);
+                    }
+                }
+            }
+            Ok(())
+        };
+        if layout["assistEnabled"] != false {
+            extend(&layout["widgets"])?;
+        }
+        extend(&layout["extras"])?;
+        if guide["aspect"]
+            .as_f64()
+            .is_some_and(|a| (a / aspect - 1.).abs() < 0.012)
+        {
+            extend(&guide["widgets"])?;
+        }
+        Ok(scene)
+    }
+}
+fn lamp_size(w: &Widget) -> f32 {
+    w.lamps
+        .iter()
+        .find(|l| l["signal"] == "tcActive")
+        .or(w.lamps.first())
+        .and_then(|l| l["size"].as_f64())
+        .unwrap_or(36.) as f32
+        * 1.75
+}
+fn size(scene: &Scene, w: &Widget) -> (f32, f32) {
+    match w.kind.as_str() {
+        "assist" => (lamp_size(w), lamp_size(w)),
+        "extra" => widgets::size(scene, w),
+        _ => (6., 6.),
+    }
+}
+fn draw(
+    p: &mut Painter,
+    scene: &Scene,
+    data: &Data,
+    width: f32,
+    height: f32,
+) -> WinResult<Vec<Region>> {
+    let pos = |v: Point| (v.x * width, v.y * height);
+    p.transform(0., 0., 1.);
+    if scene.grid {
+        let mut guides = scene.widgets.iter().filter(|w| w.kind == "guide");
+        if let (Some(a), Some(b)) = (guides.next(), guides.next()) {
+            if let (Some(e), Some(f)) = (a.end, b.end) {
+                let along = |s: Point, e: Point, t: f32| {
+                    pos(Point {
+                        x: s.x + (e.x - s.x) * t,
+                        y: s.y + (e.y - s.y) * t,
+                    })
+                };
+                p.opacity = a.opacity.unwrap_or(1.).min(b.opacity.unwrap_or(1.)) * 0.55;
+                for t in [0.16, 0.48, 0.72, 0.9] {
+                    p.line(
+                        along(a.at, e, t),
+                        along(b.at, f, t),
+                        1.,
+                        color(&a.color, 0xffffff),
+                    );
+                }
+            }
+        }
+    }
+    let mut regions = Vec::new();
+    for w in &scene.widgets {
+        if w.enabled == Some(false) && !scene.editing {
+            continue;
+        }
+        let (ax, ay) = pos(w.at);
+        let (bw, bh) = size(scene, w);
+        let scale = w.scale.unwrap_or(1.).clamp(0.5, 2.);
+        let (sw, sh) = (bw * scale, bh * scale);
+        let anchor = if w.kind == "extra" {
+            w.at
+        } else {
+            Point { x: 0.5, y: 0.5 }
+        };
+        let (x, y) = (ax - sw * anchor.x, ay - sh * anchor.y);
+        p.opacity = if w.enabled == Some(false) {
+            0.35
+        } else {
+            w.opacity.unwrap_or(1.)
+        };
+        p.transform(x, y, scale);
+        let mut region = Region {
+            id: w.id.clone(),
+            kind: w.kind.clone(),
+            x,
+            y,
+            width: sw,
+            height: sh,
+            at: Point { x: ax, y: ay },
+            end: w.end.map(|v| Point {
+                x: v.x * width,
+                y: v.y * height,
+            }),
+        };
+        match w.kind.as_str() {
+            "guide" => {
+                let ink = color(&w.color, 0xffffff);
+                if let Some(end) = w.end {
+                    p.transform(0., 0., 1.);
+                    let (ex, ey) = pos(end);
+                    p.line((ax, ay), (ex, ey), 3., ink);
+                    p.circle(ax, ay, 1.5, ink, true);
+                    p.circle(ex, ey, 1.5, ink, true);
+                    region.x = ax.min(ex) - 1.5;
+                    region.y = ay.min(ey) - 1.5;
+                    region.width = (ex - ax).abs() + 3.;
+                    region.height = (ey - ay).abs() + 3.;
+                } else {
+                    p.circle(3., 3., 3., ink, true)
+                }
+            }
+            "assist" => {
+                let state = |lamp: &Value| {
+                    if lamp["signal"] == "tcActive" {
+                        data.tc_active
+                    } else {
+                        data.abs_active
+                    }
+                };
+                let priority = |l: &&Value| l["signal"] != "tcActive";
+                let active = w
+                    .lamps
+                    .iter()
+                    .filter(|l| state(l) == Some(true))
+                    .min_by_key(priority);
+                let idle = w
+                    .lamps
+                    .iter()
+                    .filter(|l| l["idle"] == true && state(l) == Some(false))
+                    .min_by_key(priority);
+                let shown = active.or(idle).or_else(|| {
+                    if scene.editing {
+                        w.lamps.iter().min_by_key(priority)
+                    } else {
+                        None
+                    }
+                });
+                let Some(l) = shown else { continue };
+                let ink = color(&l["color"], 0xc7f464);
+                let radius = bw * 0.14;
+                let lit = active.is_some();
+                let fg = if lit { graphics::contrast(ink) } else { ink };
+                if !lit {
+                    p.opacity *= 0.75;
+                }
+                p.rounded(
+                    0.,
+                    0.,
+                    bw,
+                    bh,
+                    radius,
+                    if lit { ink } else { graphics::DARK },
+                );
+                if !lit {
+                    p.outline(bw, bh, radius, ink);
+                }
+                for i in 0..3 {
+                    let x = bw * (0.32 + i as f32 * 0.14);
+                    p.rounded(x, bh * 0.78, bw * 0.09, bh * 0.055, 1., fg);
+                }
+                p.text(
+                    if l["signal"] == "tcActive" {
+                        "TC"
+                    } else {
+                        "ABS"
+                    },
+                    0.,
+                    0.,
+                    bw,
+                    bh * 0.91,
+                    if l["signal"] == "tcActive" {
+                        bw * 0.58
+                    } else {
+                        bw * 0.46
+                    },
+                    fg,
+                    true,
+                    true,
+                )?;
+            }
+            "extra" => {
+                let _group = p.group(bw, bh, p.opacity)?;
+                p.opacity = 1.;
+                if !widgets::draw(p, scene, w, data, bw, bh)? {
+                    continue;
+                }
+            }
+            _ => continue,
+        }
+        regions.push(region);
+    }
+    Ok(regions)
+}
+pub fn render_preview(mut req: Request) -> Result<Preview, String> {
+    if !req.scale.is_finite() || !(0.04..=8.).contains(&req.scale) {
+        return Err("Invalid preview scale".into());
+    }
+    if req.tile {
+        let [w] = req.scene.widgets.as_mut_slice() else {
+            return Err("Expected one widget".into());
+        };
+        w.at = Point { x: 0.5, y: 0.5 };
+        let w = &req.scene.widgets[0];
+        let (width, height) = size(&req.scene, w);
+        let scale = w.scale.unwrap_or(1.);
+        req.width = (width * scale * req.scale).ceil() as u32;
+        req.height = (height * scale * req.scale).ceil() as u32;
+    }
+    if req.width == 0
+        || req.height == 0
+        || req.width > 8192
+        || req.height > 8192
+        || u64::from(req.width) * u64::from(req.height) > 16_777_216
+    {
+        return Err("Invalid preview dimensions".into());
+    }
+    let (rgba, regions) = graphics::bitmap(&req.scene, &req.data, req.width, req.height, req.scale)
+        .map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut bytes, req.width, req.height);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_compression(png::Compression::Fast);
+        enc.write_header()
+            .map_err(|e| e.to_string())?
+            .write_image_data(&rgba)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(Preview {
+        png: STANDARD.encode(bytes),
+        width: req.width,
+        height: req.height,
+        regions,
+    })
+}
+
+#[cfg(test)]
+mod tests;

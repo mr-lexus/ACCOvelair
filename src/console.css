@@ -1,11 +1,11 @@
 :where(.shell, .editor, .title-bar) {
-  --bg: #191916;
-  --panel: #22221e;
-  --border: #414039;
-  --muted: #bcb4a6;
-  --lime: #e9ac5e;
-  --chrome-text: #f4eee1;
-  --chrome-field: #2a2924;
+  --bg: #101318;
+  --panel: #191e25;
+  --border: #333b46;
+  --muted: #aab5c4;
+  --lime: #ffb451;
+  --chrome-text: #f3f6fa;
+  --chrome-field: #232a34;
   color: var(--chrome-text);
 }
 .shell {
@@ -27,7 +27,7 @@
   justify-content: space-between;
   padding: 21px 12px 18px;
   border-right: 1px solid var(--border);
-  background: #1d1d19;
+  background: #14181e;
 }
 .console-nav nav { display: grid; gap: 4px; }
 .console-nav button {
@@ -35,7 +35,7 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 9px 8px;
+  padding: 11px 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -43,7 +43,7 @@
   font-size: 13px;
 }
 .console-nav svg { width: 18px; height: 18px; flex: none; }
-.console-nav button.active { background: #33291d; border-color: #654c31; color: #ffca85; }
+.console-nav button.active { background: #30271e; border-color: #7c5931; color: #ffca85; }
 .console-nav button:not(.active):hover { background: var(--chrome-field); border-color: var(--border); }
 .console-game { display: grid; gap: 5px; padding: 12px 8px 0; border-top: 1px solid var(--border); }
 .console-game strong { color: var(--lime); font: 700 15px 'Bahnschrift', 'Segoe UI', sans-serif; letter-spacing: .09em; }
@@ -54,10 +54,10 @@
 .shell .page-heading { min-height: 45px; margin: 0 0 14px; gap: 8px; flex-direction: row; align-items: center; }
 .heading-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
 .shell .connection { color: var(--muted); font: 12px 'Segoe UI', sans-serif; margin: 0; white-space: nowrap; }
-.shell .connection i { background: #8d8374; }
+.shell .connection i { background: #8190a3; }
 .shell .connection.online i, .shell [aria-checked=true] > .switch-dot { background: var(--lime); }
-.shell :is(.panel, .layout-controls, .catalog-card, .catalog-search, .empty-state) { border-radius: 3px; }
-:is(.shell, .editor) :is(button, select, input:not([type='range'], [type='color'], [type='checkbox'])) { border-radius: 3px; }
+.shell :is(.panel, .layout-controls, .catalog-card, .catalog-search, .empty-state) { border-radius: 7px; }
+:is(.shell, .editor) :is(button, select, input:not([type='range'], [type='color'], [type='checkbox'])) { border-radius: 7px; }
 :is(.shell, .editor) :is(button, select, input:not([type='range'], [type='color'], [type='checkbox'])):not(.primary, .text-btn, .catalog-preview-button, .console-nav button) { background-color: var(--chrome-field); }
 :is(.shell, .editor) button.primary { color: #22180f; }
 :is(.shell, .editor) button.primary:hover:enabled { background: #ffd099; }
@@ -69,19 +69,19 @@
 .preset-choices { display: grid; gap: 7px; padding: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .preset-choices button { min-height: 62px; display: grid; text-align: left; align-content: center; gap: 4px; }
 .preset-choices small { color: var(--muted); }
-.shell .dashboard { grid-template-columns: minmax(0, 1.9fr) minmax(165px, 1fr); gap: 12px; }
+.shell .dashboard { grid-template-columns: minmax(0, 2.45fr) minmax(210px, 1fr); gap: 12px; }
 .shell .panel-head { padding: 10px 12px; }
 .shell .panel-head h2 { font-size: 14px; }
 .shell .preview-source { color: var(--muted); font-size: 11px; }
 .cockpit-surface {
-  background-color: #20211d;
-  background-image: linear-gradient(#dfbb7b10 1px, transparent 1px),
-    linear-gradient(90deg, #dfbb7b10 1px, transparent 1px),
-    radial-gradient(ellipse at 50% 73%, #353229, #191a17 76%);
+  background-color: #12161d;
+  background-image: linear-gradient(#8ca3c414 1px, transparent 1px),
+    linear-gradient(90deg, #8ca3c414 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 73%, #27303c, #10141a 76%);
   background-size: 24px 24px, 24px 24px, 100% 100%;
   background-position: center;
 }
-.shell .viewport.cockpit-surface { min-height: 0; }
+.shell .viewport.cockpit-surface { min-height: 0; max-height: 540px; margin: auto; }
 .shell .preview-panel .viewport { --preview-scale: .77; }
 .shell .preview-footer { min-height: 41px; }
 .shell .widget-select-name, .shell .signal-icon { color: var(--chrome-text); }
@@ -99,20 +99,23 @@
 .settings-tabs, .inspector-tabs { display: flex; gap: 4px; }
 .settings-tabs { margin-bottom: 12px; }
 .settings-tabs button[aria-pressed=true], .editor button[aria-pressed=true] { border-color: var(--lime); color: var(--lime); }
-.shell .catalog-grid, .editor .catalog-grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(164px, 100%), 1fr)); }
+.shell .catalog-grid, .editor .catalog-grid { gap: 10px; }
+.editor .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(min(164px, 100%), 1fr)); }
+.shell .catalog-panels { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.shell .catalog-panels .widget-preview { height: 190px; }
 .catalog-card { min-width: 0; border: 1px solid var(--border); background: var(--panel); }
 .catalog-card:focus-within, .catalog-card:hover { border-color: var(--lime); }
 button.catalog-preview-button { width: 100%; padding: 0; background: none; border: 0; text-align: left; }
 button.catalog-preview-button:focus-visible { outline-offset: -3px; }
 .widget-preview, .guide-preview {
-  background-color: #1c1d19;
-  background-image: linear-gradient(#dfbb7b14 1px, transparent 1px), linear-gradient(90deg, #dfbb7b14 1px, transparent 1px);
+  background-color: #10141a;
+  background-image: linear-gradient(#8ca3c414 1px, transparent 1px), linear-gradient(90deg, #8ca3c414 1px, transparent 1px);
   background-size: 20px 20px;
   background-position: center;
 }
 .catalog-card-caption { min-height: 35px; }
-.detail-dialog { border-color: var(--border); border-radius: 4px; }
-.editor .toolbox { border: 1px solid #60574a; border-radius: 4px; background: #22221ff7; color: var(--chrome-text); }
+.detail-dialog { border-color: var(--border); border-radius: 8px; }
+.editor .toolbox { border: 1px solid #444f60; border-radius: 8px; background: #191e25fa; color: var(--chrome-text); }
 .toolbox-window-actions { display: flex; gap: 4px; }
 .editor .toolbox.collapsed footer { padding-block: 6px; }
 .editor .inspector-tabs { margin: 0; padding: 7px 9px; border-bottom: 1px solid var(--border); }
@@ -141,7 +144,7 @@ button.catalog-preview-button:focus-visible { outline-offset: -3px; }
   height: 49px;
   display: flex; align-items: center; gap: 12px; padding: 0 12px;
   border-bottom: 1px solid var(--border);
-  background: #20201c;
+  background: #161b22;
 }
 .editor-toolbar h1 { margin: 0; min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: 19px; }
 .editor-toolbar button { font-size: 12px; }
@@ -150,7 +153,7 @@ button.catalog-preview-button:focus-visible { outline-offset: -3px; }
   position: absolute; inset: 49px auto 0 0;
   width: var(--editor-left); min-width: 155px;
   z-index: 1; padding: 11px 8px; overflow: auto;
-  background: #20201c; border-right: 1px solid var(--border);
+  background: #161b22; border-right: 1px solid var(--border);
 }
 .editor-objects header, .builder-stage > header { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
 .editor-objects h2 { font-size: 14px; margin: 0 0 9px 4px; }
@@ -173,10 +176,10 @@ button.catalog-preview-button:focus-visible { outline-offset: -3px; }
 }
 .builder-stage h2 { font-size: 19px; }
 .builder-grid-room {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .55fr); gap: 8px 18px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .6fr); gap: 8px 18px;
   align-items: start; align-content: start;
 }
-.builder-grid-room .layout-grid { grid-column: 1; grid-row: 2 / span 9; grid-auto-rows: minmax(27px, 7vh); margin: 0; }
+.builder-grid-room .layout-grid { grid-column: 1; grid-row: 1 / span 10; grid-auto-rows: minmax(27px, 5.3vh); margin: 0; }
 .builder-grid-room > :not(.layout-grid) { grid-column: 2; }
 .builder-grid-room > label { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
 .builder-grid-room .layout-grid button[aria-pressed=true] { color: var(--lime); border-color: var(--lime); }
@@ -192,17 +195,74 @@ button.catalog-preview-button:focus-visible { outline-offset: -3px; }
 @media (max-width: 770px) {
   .shell { --rail: 127px; }
   .console-nav { padding-inline: 7px; }
+  .shell main { padding-block: 10px; }
+  .shell .page-heading { margin-bottom: 7px; }
   .shell .layout-bar { gap: 6px; }
   .shell .layout-bar .layout-actions { flex: 1 0 100%; }
 }
 @media (max-width: 640px) {
   .shell { --rail: 0px; grid-template-columns: 1fr; }
   .console-nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 5px; }
-  .console-nav nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .console-nav nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .console-nav button { justify-content: center; font-size: 11px; }
   .console-game, .console-nav svg { display: none; }
   .shell .dashboard { grid-template-columns: 1fr; }
   .offline-editor { --editor-right: 190px; }
   .builder-grid-room { grid-template-columns: 1fr; }
   .builder-grid-room .layout-grid, .builder-grid-room > :not(.layout-grid) { grid-column: 1; grid-row: auto; }
+}
+
+.console-nav button.active { box-shadow: inset 3px 0 var(--lime); }
+.console-nav button.active svg { color: var(--lime); }
+.shell .connection.online i { background: #49dfac; }
+.shell .page-heading h1 { margin: 0; }
+.shell .panel-head h2, .editor-objects h2 { font-weight: 650; letter-spacing: .01em; }
+.shell .panel-head h2::before, .builder-stage h2::before {
+  content: ''; display: inline-block; height: .85em; width: 4px; background: var(--lime);
+  margin-right: 9px; transform: skew(-15deg);
+}
+.shell .preview-panel { display: flex; flex-direction: column; background: var(--bg); }
+.shell .preview-panel :is(.panel-head, .preview-footer) { background: var(--panel); }
+.shell .layout-widgets li:hover { background: var(--chrome-field); }
+.shell .catalog-card { overflow: hidden; }
+.shell .catalog-controls .catalog-search { max-width: none; background: var(--chrome-field); }
+.shell .catalog-search input[type='search']:not(.primary) { border: none; background: none; }
+.builder-stage > header { margin-bottom: 8px; }
+.catalog-search:focus-within { border-color: var(--lime); }
+.catalog-search input[type='search']:focus-visible { outline: none; }
+.gallery-info, .gallery-actions {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  color: var(--muted); font-size: 13px; margin: -4px 0 15px;
+}
+.gallery-info strong { color: var(--chrome-text); }
+.shell .panel-gallery { grid-template-columns: repeat(auto-fill, minmax(min(345px, 100%), 1fr)); gap: 16px; }
+.shell .panel-gallery .widget-preview {
+  height: clamp(165px, 19vw, 235px);
+  background-image: linear-gradient(#8ca3c40e 1px, transparent 1px), linear-gradient(90deg, #8ca3c40e 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 70%, #283546, #10141a 85%);
+  background-size: 22px 22px, 22px 22px, 100% 100%;
+}
+.panel-gallery .catalog-card-caption { padding: 14px; font-size: 16px; }
+.panel-gallery .catalog-card-caption small { color: var(--muted); font-size: 12px; }
+.gallery-actions { margin: 0; padding: 0 14px 14px; flex-wrap: wrap; }
+.gallery-actions button { padding: 7px 12px; }
+.editor .builder-preview { height: clamp(112px, 23vh, 240px); border: 1px solid var(--border); border-radius: 8px; }
+.editor .builder-grid-room { padding-block: 14px; }
+.builder-grid-room .layout-grid { gap: 6px; }
+.builder-grid-room .layout-grid span { background: #141920; border-color: #3a4554; }
+.editor .dashboard-settings .panel-style { display: grid; gap: 4px; grid-template-columns: 1fr; }
+.editor .dashboard-settings .panel-style select { width: 100%; }
+.editor .layout-grid button[aria-pressed=true], .editor .editor-objects li button[aria-pressed=true] {
+  background: #342a1f; border-color: var(--lime); color: #ffca85; box-shadow: inset 3px 0 var(--lime);
+}
+.editor .builder-launch { color: var(--lime); border-color: #826139; }
+.editor .widget-inspector { padding: 10px; border-radius: 7px; }
+.editor .widget-inspector legend { font-weight: 650; padding-inline: 5px; }
+@media (max-width: 930px) {
+  .shell .panel-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gallery-actions button { padding: 7px; font-size: 12px; }
+  .panel-gallery .catalog-card-caption { font-size: 14px; flex-wrap: wrap; }
+}
+@media (max-width: 720px) {
+  .shell .panel-gallery { grid-template-columns: 1fr; }
 }

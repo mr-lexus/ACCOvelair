@@ -1,14 +1,57 @@
 import { describe, expect, it } from 'vitest'
-import { catalog, validateWidgetOptions, widgetByKey, widgetDefaults } from './catalog'
+import { catalog, panelStyles, validateWidgetOptions, widgetByKey, widgetDefaults } from './catalog'
 import { demoData } from './demo'
+import { newDashboard, validDashboard } from './dashboard'
+import en from '../locales.en.json'
 
 describe('каталог Ovelair', () => {
-  it('регистрирует 42 уникальных виджетов с валидными настройками', () => {
-    expect(catalog).toHaveLength(42)
+  it('регистрирует 66 уникальных виджетов с валидными настройками', () => {
+    expect(catalog).toHaveLength(66)
     expect(widgetByKey.size).toBe(catalog.length)
     for (const entry of catalog) {
       expect(validateWidgetOptions(entry.key, widgetDefaults(entry.key))).toBe(true)
     }
+  })
+
+  it('создаёт 23 готовые панели и пустую панель с переводами и без пересечений', () => {
+    const panels = catalog.filter(entry => entry.category === 'Панели')
+    expect(panels).toHaveLength(24)
+    for (const { key, title, description } of panels) {
+      const panel = newDashboard(key)
+      expect(validDashboard(panel), key).toBe(true)
+      expect(panel.cells.length === 0, key).toBe(key === 'dash-custom')
+      expect(en).toHaveProperty(title)
+      expect(en).toHaveProperty([description])
+    }
+  })
+
+  it('принимает старые панели и проверяет оформление каждого экземпляра', () => {
+    expect(widgetDefaults('dash-gt')).not.toHaveProperty('panelStyle')
+    expect(validateWidgetOptions('dash-gt', {})).toBe(true)
+    expect(validateWidgetOptions('dash-gt', { panelStyle: 'incorrect' })).toBe(false)
+    for (const { value } of panelStyles) {
+      expect(validateWidgetOptions('dash-custom', { panelStyle: value })).toBe(true)
+    }
+    const a = widgetDefaults('dash-analog')
+    a.panelStyle = 'lcd'
+    expect(widgetDefaults('dash-analog').panelStyle).toBe('sport')
+    for (const key of ['tach-dial', 'speed-dial', 'shift-lights', 'control-pad', 'lap-forecast', 'intervals']) {
+      const entry = widgetByKey.get(key)!
+      expect(en).toHaveProperty([entry.title])
+      expect(en).toHaveProperty([entry.description])
+      expect(validateWidgetOptions(key, widgetDefaults(key))).toBe(true)
+    }
+  })
+
+  it('включает обе лампы на GT Pro и сохраняет независимость настроек панелей', () => {
+    const rpm = (key: string) => newDashboard(key).cells.find(cell => cell.key === 'rpm')!.options
+    const first = rpm('dash-gt-pro')
+    expect(first.showAssists).toBe(true)
+    first.showAssists = false
+    expect(rpm('dash-gt-pro').showAssists).toBe(true)
+    expect(rpm('dash-gt').showAssists).toBe(false)
+    expect(validateWidgetOptions('rpm', { shiftAt: 95 })).toBe(true)
+    expect(validateWidgetOptions('rpm', { showAssists: 'true' })).toBe(false)
   })
 
   it('проверяет значения дополнительных настроек', () => {

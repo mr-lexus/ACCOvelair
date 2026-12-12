@@ -24,10 +24,10 @@
     <div class="hero wrap">
       <div class="hero-copy">
         <h1>ACC Ovelair</h1><p>HUD для Assetto Corsa Competizione на Windows.</p>
-        <a class="download" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.3.1-beta.1/ACC-Ovelair_0.3.1_x64-setup.exe">Скачать для Windows <span aria-hidden="true">↓</span></a>
-        <p class="platform">x64 · <a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.3.1-beta.1">0.3.1-beta.1</a></p>
+        <a class="download" href="https://github.com/mr-lexus/ACCOvelair/releases/download/v0.4.0-beta.1/ACC-Ovelair_0.4.0_x64-setup.exe">Скачать для Windows <span aria-hidden="true">↓</span></a>
+        <p class="platform">x64 · <a href="https://github.com/mr-lexus/ACCOvelair/releases/tag/v0.4.0-beta.1">0.4.0-beta.1</a></p>
       </div>
-      <img class="hero-shot" src="../media/ru-workspace.jpg" width="1120" height="750" alt="Раскладка ACC Ovelair с приборной панелью GT, радаром и картой" fetchpriority="high">
+      <img class="hero-shot" src="../media/ru-workspace.jpg" width="1120" height="750" alt="Раскладка ACC Ovelair с приборной панелью Formula, радаром и картой" fetchpriority="high">
     </div>
     <section id="widgets" class="catalog-section" aria-labelledby="catalog-heading"><div class="wrap">
       <div class="catalog-head">
@@ -36,41 +36,41 @@
           <label><span class="sr-only">Найти виджет</span><input type="search" id="widget-search" placeholder="Найти виджет" autocomplete="off" aria-controls="widget-list"></label>
           <label><span class="sr-only">Категория виджетов</span><select id="widget-category" aria-controls="widget-list"><option value="">Все категории</option><option value="Габариты и помощь">Габариты и помощь</option><option value="Управление">Управление</option><option value="Состояние машины">Состояние машины</option><option value="Темп">Темп</option><option value="Гонка">Гонка</option><option value="Топливо и условия">Топливо и условия</option><option value="Панели">Панели</option></select></label>
           <button class="reset" type="button" id="reset-filters" disabled>Сбросить</button>
-          <output id="widget-count" aria-live="polite" for="widget-search widget-category">42</output>
+          <output id="widget-count" aria-live="polite" for="widget-search widget-category">66</output>
         </div>
       </div>
       <p id="empty-results" hidden>Виджеты не найдены. Попробуйте изменить поиск или категорию.</p>
-      <ul id="widget-list" class="widget-list"><li class="widget" data-key="radar" data-category="Гонка">
-  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Радар машин">
-    <img src="../media/widgets/ru-radar.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
-    <video data-src="../media/widgets/ru-radar.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+      <ul id="widget-list" class="widget-list"><li class="widget" data-key="dash-formula" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Formula">
+    <img src="../media/widgets/ru-dash-formula.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-formula.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
-  <div class="widget-text"><h3>Радар машин</h3><p>Ближайшие машины в координатах относительно вашего автомобиля.</p></div>
+  <div class="widget-text"><h3>Formula</h3><p>Огни переключения, передача, дельта и разрывы до соперников.</p></div>
 </li>
-<li class="widget" data-key="rpm" data-category="Управление">
-  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Тахометр">
-    <img src="../media/widgets/ru-rpm.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
-    <video data-src="../media/widgets/ru-rpm.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+<li class="widget" data-key="dash-analog" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Analog Sport">
+    <img src="../media/widgets/ru-dash-analog.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-analog.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
-  <div class="widget-text"><h3>Тахометр</h3><p>Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.</p></div>
+  <div class="widget-text"><h3>Analog Sport</h3><p>Парные стрелочные приборы, центральная передача и запас топлива.</p></div>
 </li>
-<li class="widget" data-key="dash-gt" data-category="Панели">
-  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Приборы GT">
-    <img src="../media/widgets/ru-dash-gt.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
-    <video data-src="../media/widgets/ru-dash-gt.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+<li class="widget" data-key="dash-gt-elite" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · GT Elite">
+    <img src="../media/widgets/ru-dash-gt-elite.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-gt-elite.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
-  <div class="widget-text"><h3>Приборы GT</h3><p>Крупная передача, скорость и шкала оборотов в одной редактируемой панели.</p></div>
+  <div class="widget-text"><h3>GT Elite</h3><p>Передача в центре, шкала оборотов с TC и ABS, скорость и настройки электроники.</p></div>
 </li>
-<li class="widget" data-key="inputs" data-category="Управление">
-  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · График педалей">
-    <img src="../media/widgets/ru-inputs.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
-    <video data-src="../media/widgets/ru-inputs.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+<li class="widget" data-key="dash-lcd" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Retro LCD">
+    <img src="../media/widgets/ru-dash-lcd.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-lcd.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
-  <div class="widget-text"><h3>График педалей</h3><p>Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.</p></div>
+  <div class="widget-text"><h3>Retro LCD</h3><p>Сегментный дисплей со скоростью, передачей, оборотами и топливом.</p></div>
 </li>
 <li class="widget" data-key="assist" data-category="Габариты и помощь">
   <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · TC и ABS">
@@ -120,6 +120,14 @@
   </button>
   <div class="widget-text"><h3>Передача</h3><p>Номер передачи, N для нейтрали и R для заднего хода.</p></div>
 </li>
+<li class="widget" data-key="rpm" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Тахометр">
+    <img src="../media/widgets/ru-rpm.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-rpm.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Тахометр</h3><p>Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.</p></div>
+</li>
 <li class="widget" data-key="pedals" data-category="Управление">
   <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Шкалы педалей">
     <img src="../media/widgets/ru-pedals.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
@@ -127,6 +135,14 @@
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
   <div class="widget-text"><h3>Шкалы педалей</h3><p>Положение газа, тормоза и сцепления в текущий момент.</p></div>
+</li>
+<li class="widget" data-key="inputs" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · График педалей">
+    <img src="../media/widgets/ru-inputs.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-inputs.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>График педалей</h3><p>Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.</p></div>
 </li>
 <li class="widget" data-key="steering" data-category="Управление">
   <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Положение руля">
@@ -296,6 +312,14 @@
   </button>
   <div class="widget-text"><h3>Обязательные пит-стопы</h3><p>Количество обязательных остановок, которые ещё нужно выполнить.</p></div>
 </li>
+<li class="widget" data-key="radar" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Радар машин">
+    <img src="../media/widgets/ru-radar.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-radar.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Радар машин</h3><p>Ближайшие машины в координатах относительно вашего автомобиля.</p></div>
+</li>
 <li class="widget" data-key="map" data-category="Гонка">
   <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Мини-карта">
     <img src="../media/widgets/ru-map.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
@@ -335,6 +359,174 @@
     <span class="preview-icon" aria-hidden="true"></span>
   </button>
   <div class="widget-text"><h3>Состояние трассы и погода</h3><p>Температура воздуха и асфальта, состояние покрытия и интенсивность дождя.</p></div>
+</li>
+<li class="widget" data-key="tach-dial" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Стрелочный тахометр">
+    <img src="../media/widgets/ru-tach-dial.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-tach-dial.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Стрелочный тахометр</h3><p>Обороты двигателя на круговой шкале. Красная зона начинается у выбранного порога переключения.</p></div>
+</li>
+<li class="widget" data-key="speed-dial" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Стрелочный спидометр">
+    <img src="../media/widgets/ru-speed-dial.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-speed-dial.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Стрелочный спидометр</h3><p>Скорость на стрелочной шкале с цифровым показанием в км/ч или милях/ч.</p></div>
+</li>
+<li class="widget" data-key="shift-lights" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Огни переключения">
+    <img src="../media/widgets/ru-shift-lights.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-shift-lights.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Огни переключения</h3><p>Два ряда огней сходятся к центру. Вся линейка загорается у порога переключения.</p></div>
+</li>
+<li class="widget" data-key="control-pad" data-category="Управление">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Тренажёр управления">
+    <img src="../media/widgets/ru-control-pad.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-control-pad.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Тренажёр управления</h3><p>Руль смещает точку влево и вправо. Газ поднимает её, тормоз опускает. Боковые шкалы показывают обе педали.</p></div>
+</li>
+<li class="widget" data-key="lap-forecast" data-category="Темп">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Прогноз круга">
+    <img src="../media/widgets/ru-lap-forecast.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-lap-forecast.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Прогноз круга</h3><p>Лучшее время плюс текущая дельта. На недействительном круге прогноз скрыт.</p></div>
+</li>
+<li class="widget" data-key="intervals" data-category="Гонка">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Интервалы соперников">
+    <img src="../media/widgets/ru-intervals.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-intervals.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Интервалы соперников</h3><p>Разрывы до машин впереди и позади в секундах. Длина шкалы ограничена выбранным диапазоном.</p></div>
+</li>
+<li class="widget" data-key="dash-minimal" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Minimal HUD">
+    <img src="../media/widgets/ru-dash-minimal.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-minimal.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Minimal HUD</h3><p>Прозрачная полоса скорости, передачи и оборотов для края экрана.</p></div>
+</li>
+<li class="widget" data-key="dash-endurance-pro" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Endurance Pro">
+    <img src="../media/widgets/ru-dash-endurance-pro.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-endurance-pro.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Endurance Pro</h3><p>Прогноз круга, позиция, таймер, топливо и обязательные пит-стопы.</p></div>
+</li>
+<li class="widget" data-key="dash-trainer" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Driver Trainer">
+    <img src="../media/widgets/ru-dash-trainer.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-trainer.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Driver Trainer</h3><p>Сопоставляйте траекторию ввода с графиком педалей и срабатываниями TC и ABS.</p></div>
+</li>
+<li class="widget" data-key="dash-control" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Race Control">
+    <img src="../media/widgets/ru-dash-control.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-control.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Race Control</h3><p>Радар, разрывы, позиция, флаги и оставшееся время сессии.</p></div>
+</li>
+<li class="widget" data-key="dash-gt-pro" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · GT Pro · TC и ABS">
+    <img src="../media/widgets/ru-dash-gt-pro.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-gt-pro.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>GT Pro · TC и ABS</h3><p>Две независимые лампы над шкалой оборотов. Слева загорается TC, справа ABS. Ниже видны скорость, передача и настройки электроники.</p></div>
+</li>
+<li class="widget" data-key="dash-sprint" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Спринт">
+    <img src="../media/widgets/ru-dash-sprint.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-sprint.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Спринт</h3><p>Скорость, передача, обороты и лампы TC и ABS в одну строку у края экрана.</p></div>
+</li>
+<li class="widget" data-key="dash-tower" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Вертикальные приборы">
+    <img src="../media/widgets/ru-dash-tower.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-tower.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Вертикальные приборы</h3><p>Узкая панель с крупной передачей, скоростью, топливом, педалями и тахометром с лампами TC и ABS.</p></div>
+</li>
+<li class="widget" data-key="dash-qualifying" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Быстрый круг">
+    <img src="../media/widgets/ru-dash-qualifying.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-qualifying.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Быстрый круг</h3><p>Сравните дельту и времена кругов. Следите за последним сектором и валидностью текущего круга.</p></div>
+</li>
+<li class="widget" data-key="dash-braking" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Точка торможения">
+    <img src="../media/widgets/ru-dash-braking.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-braking.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Точка торможения</h3><p>Сопоставьте срабатывания TC и ABS с графиком педалей, температурой тормозов и толщиной колодок.</p></div>
+</li>
+<li class="widget" data-key="dash-battle" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Борьба за позицию">
+    <img src="../media/widgets/ru-dash-battle.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-battle.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Борьба за позицию</h3><p>Радар, позиция, интервалы и флаги для борьбы в плотной группе.</p></div>
+</li>
+<li class="widget" data-key="dash-endurance" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Длинный заезд">
+    <img src="../media/widgets/ru-dash-endurance.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-endurance.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Длинный заезд</h3><p>Сверяйте время до конца сессии, остаток топлива, запас кругов и план дозаправки.</p></div>
+</li>
+<li class="widget" data-key="dash-grip" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Сцепление с трассой">
+    <img src="../media/widgets/ru-dash-grip.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-grip.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Сцепление с трассой</h3><p>Сравните давление, температуру и проскальзывание колёс с ходом подвески и состоянием трассы.</p></div>
+</li>
+<li class="widget" data-key="dash-pit" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Пит-стоп">
+    <img src="../media/widgets/ru-dash-pit.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-pit.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Пит-стоп</h3><p>Скорость и лимитер на въезде, обязательные остановки, следующий комплект шин и объём дозаправки.</p></div>
+</li>
+<li class="widget" data-key="dash-track" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Обзор трассы">
+    <img src="../media/widgets/ru-dash-track.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-track.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Обзор трассы</h3><p>Положение машин на мини-карте, прогресс круга и время последнего сектора.</p></div>
+</li>
+<li class="widget" data-key="dash-gt" data-category="Панели">
+  <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Приборы GT">
+    <img src="../media/widgets/ru-dash-gt.jpg" width="400" height="232" alt="" loading="lazy" decoding="async">
+    <video data-src="../media/widgets/ru-dash-gt.mp4" width="400" height="232" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <span class="preview-icon" aria-hidden="true"></span>
+  </button>
+  <div class="widget-text"><h3>Приборы GT</h3><p>Крупная передача, скорость и шкала оборотов в одной редактируемой панели.</p></div>
 </li>
 <li class="widget" data-key="dash-compact" data-category="Панели">
   <button class="widget-visual" type="button" disabled aria-pressed="false" aria-label="Анимация · Компактные приборы">
@@ -378,7 +570,7 @@
 </li></ul>
     </div></section>
     <section id="start" class="help-section"><div class="wrap help-grid">
-      <div><h2>Быстрый старт</h2><ol class="steps"><li><h3>Установите</h3><p>Запустите установщик Windows x64. Для работы приложения нужен Microsoft Edge WebView2 Runtime.</p></li><li><h3>Настройте HUD</h3><p>Выберите раскладку, нажмите «Настроить HUD», добавьте нужные приборы и сохраните.</p></li><li><h3>Откройте ACC</h3><p>Запустите игру в оконном режиме или без рамки и войдите в сессию.</p></li></ol></div>
+      <div><h2>Быстрый старт</h2><ol class="steps"><li><h3>Установите</h3><p>Запустите установщик Windows x64. Для работы приложения нужен Microsoft Edge WebView2 Runtime.</p></li><li><h3>Настройте HUD</h3><p>Откройте «Панели». Выберите шаблон, нажмите «В конструктор», настройте оформление и сохраните раскладку.</p></li><li><h3>Откройте ACC</h3><p>Запустите игру в оконном режиме или без рамки и войдите в сессию.</p></li></ol></div>
       <div class="faq"><h2>Частые вопросы</h2><details><summary>Какие есть горячие клавиши?</summary><p>Ctrl+Shift+F10 открывает редактор над игрой. Ctrl+Shift+F9 переключает видимость HUD. Обе клавиши можно изменить в настройках.</p></details><details><summary>Почему HUD скрыт?</summary><p>Войдите в сессию и переключитесь в ACC. При сворачивании игры и переходе в другое окно HUD скрывается.</p></details><details><summary>Когда появится мини-карта?</summary><p>Проедьте полный валидный круг без заезда в боксы после подключения.</p></details><details><summary>Как настроить ориентиры?</summary><p>Остановитесь на прямой. Откройте редактор над игрой, выберите «Калибровка» и настройте ориентиры из кокпита.</p></details>
         <p><a href="https://github.com/mr-lexus/ACCOvelair/issues">Сообщить об ошибке</a></p>
       </div>

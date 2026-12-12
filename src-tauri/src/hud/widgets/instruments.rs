@@ -1,0 +1,335 @@
+use super::*;
+
+impl Content<'_> {
+    pub(super) fn dial(&self, p: &mut Painter) -> Result<()> {
+        let tach = self.key == "tach-dial";
+        let mph = self.scene.units["speed"] == "mph";
+        let value = if tach {
+            self.num("rpm")
+        } else {
+            self.num("speedKmh")
+                .map(|v| if mph { v / 1.609344 } else { v })
+        };
+        let maximum = if tach {
+            self.num("maxRpm").filter(|n| *n > 0.)
+        } else {
+            Some(if mph { 220. } else { 360. })
+        };
+        let (x, y) = (self.w * 0.5, self.y + 76.);
+        let at = |t: f32, radius: f32| {
+            let a = (140. + 260. * t).to_radians();
+            (x + a.cos() * radius, y + a.sin() * radius)
+        };
+        p.circle(x, y, 76., DARK, true);
+        p.circle(x, y, 76., TRACK, false);
+        if let Some(max) = maximum {
+            let ticks = if tach {
+                (max / 1000.).ceil().clamp(4., 12.) as i32
+            } else if mph {
+                11
+            } else {
+                9
+            };
+            let limit = if tach { ticks as f64 * 1000. } else { max };
+            let red = (max / limit * self.n("shiftAt") / 100.) as f32;
+            for i in 0..=ticks * 5 {
+                let t = i as f32 / (ticks * 5) as f32;
+                let major = i % 5 == 0;
+                let c = if tach && t >= red {
+                    HOT
+                } else if major {
+                    WHITE
+                } else {
+                    MUTED
+                };
+                p.line(
+                    at(t, if major { 61. } else { 67. }),
+                    at(t, 72.),
+                    if major { 2.4 } else { 1.2 },
+                    c,
+                );
+                if major {
+                    let (tx, ty) = at(t, 50.);
+                    let n = if tach {
+                        i / 5
+                    } else {
+                        i / 5 * if mph { 20 } else { 40 }
+                    };
+                    p.text(
+                        &n.to_string(),
+                        tx - 12.,
+                        ty - 8.,
+                        24.,
+                        16.,
+                        11.,
+                        c,
+                        true,
+                        true,
+                    )?;
+                }
+            }
+            if let Some(v) = value {
+                let t = (v / limit).clamp(0., 1.) as f32;
+                let c = if tach && t >= red { HOT } else { self.accent };
+                for i in 0..60 {
+                    let f = i as f32 / 60.;
+                    if f >= t {
+                        break;
+                    }
+                    p.line(at(f, 74.), at((f + 1. / 60.).min(t), 74.), 2.5, c);
+                }
+                p.line(at(t, -8.), at(t, 60.), 3., c);
+                p.circle(x, y, 6., c, true);
+                p.circle(x, y, 3., DARK, true);
+            }
+        }
+        let unit = if tach {
+            "×1000"
+        } else if mph {
+            "миль/ч"
+        } else {
+            "км/ч"
+        };
+        if self.opts["labels"] != false {
+            p.text(
+                self.tr(unit),
+                x - 30.,
+                y - 32.,
+                60.,
+                14.,
+                10.,
+                MUTED,
+                false,
+                true,
+            )?;
+        }
+        p.text(
+            &self.fmt(value, 0),
+            x - 37.,
+            y + 31.,
+            74.,
+            32.,
+            25.,
+            WHITE,
+            true,
+            true,
+        )
+    }
+
+    pub(super) fn shift_lights(&self, p: &mut Painter) -> Result<()> {
+        let Some((rpm, max)) = self.num("rpm").zip(self.num("maxRpm").filter(|n| *n > 0.)) else {
+            return p.text("—", 0., self.y, self.w, 28., 18., MUTED, true, true);
+        };
+        let fraction = rpm / (max * self.n("shiftAt") / 100.);
+        let count = ((fraction - 0.65) / 0.35 * 8.).clamp(0., 8.).floor() as i32;
+        let step = (self.w - 16.) / 16.;
+        for i in 0..8 {
+            let c = if fraction >= 1. {
+                BLUE
+            } else if i >= count {
+                TRACK
+            } else if i < 4 {
+                GOOD
+            } else if i < 6 {
+                WARN
+            } else {
+                HOT
+            };
+            for index in [i, 15 - i] {
+                let x = 8. + (index as f32 + 0.5) * step;
+                p.circle(x, self.y + 14., (step * 0.45).min(12.), c, true);
+                if i < count || fraction >= 1. {
+                    p.circle(x, self.y + 14., (step * 0.18).min(5.), WHITE, true);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn control_pad(&self, p: &mut Painter) -> Result<()> {
+        let (x, y) = (self.w / 2., self.y + 76.);
+        let gas = self.num("throttle");
+        let brake = self.num("brake");
+        for i in -2..=2 {
+            let d = i as f32 * 25.;
+            let color = if i == 0 { MUTED } else { TRACK };
+            p.line((x + d, y - 50.), (x + d, y + 50.), 1., color);
+            p.line((x - 50., y + d), (x + 50., y + d), 1., color);
+        }
+        for (cx, v, name, color) in [(x - 72., gas, "Газ", GOOD), (x + 72., brake, "Тормоз", HOT)]
+        {
+            p.rounded(cx - 5., y - 50., 10., 100., 2., TRACK);
+            if let Some(v) = v {
+                let h = v.clamp(0., 1.) as f32 * 100.;
+                p.rect(cx - 5., y + 50. - h, 10., h, color);
+            }
+            if self.opts["labels"] != false {
+                p.text(
+                    self.tr(name),
+                    cx - 26.,
+                    y - 72.,
+                    52.,
+                    16.,
+                    10.,
+                    color,
+                    false,
+                    true,
+                )?;
+            }
+            p.text(
+                &self.fmt(v.map(|n| n * 100.), 0),
+                cx - 24.,
+                y + 53.,
+                48.,
+                20.,
+                14.,
+                WHITE,
+                true,
+                true,
+            )?;
+        }
+        if let (Some(steer), Some(g), Some(b)) = (self.num("steering"), gas, brake) {
+            let dx = steer.clamp(-1., 1.) as f32 * 50.;
+            let dy = (b - g).clamp(-1., 1.) as f32 * 50.;
+            p.line((x, y), (x + dx, y + dy), 2., self.accent);
+            p.circle(x + dx, y + dy, 6., self.accent, true);
+            p.circle(x + dx, y + dy, 3., WHITE, true);
+        } else {
+            p.text("—", x - 18., y - 12., 36., 24., 18., WHITE, true, true)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn forecast(&self, p: &mut Painter) -> Result<()> {
+        let time = self
+            .num("bestLapMs")
+            .zip(self.num("deltaMs"))
+            .filter(|_| self.s()["validLap"] != false)
+            .map(|(best, delta)| best + delta)
+            .filter(|n| *n > 0.);
+        p.text(
+            &lap_time(time),
+            4.,
+            self.y,
+            self.w - 8.,
+            40.,
+            28.,
+            self.ink,
+            true,
+            true,
+        )
+    }
+
+    pub(super) fn intervals(&self, p: &mut Painter) -> Result<()> {
+        for (row, key, title, c) in [
+            (0., "gapAheadMs", "Впереди", self.accent),
+            (1., "gapBehindMs", "Позади", BLUE),
+        ] {
+            let y = self.y + row * 32.;
+            if self.opts["labels"] != false {
+                p.text(
+                    self.tr(title),
+                    9.,
+                    y,
+                    70.,
+                    20.,
+                    12.,
+                    self.muted,
+                    false,
+                    false,
+                )?;
+            }
+            p.right(
+                &self.interval(key, false),
+                70.,
+                y,
+                self.w - 80.,
+                20.,
+                15.,
+                self.ink,
+                true,
+            )?;
+            p.rect(9., y + 22., self.w - 18., 4., TRACK);
+            if let Some(v) = self.num(key) {
+                let f = (v.abs() / (1000. * self.n("range").max(1.))).min(1.) as f32;
+                p.rect(9., y + 22., (self.w - 18.) * f, 4., c);
+            }
+        }
+        Ok(())
+    }
+
+    // Seven-segment glyphs leave the units and other text to DirectWrite.
+    pub(super) fn segments(
+        &self,
+        p: &mut Painter,
+        value: &str,
+        unit: &str,
+        ink: Color,
+    ) -> Result<bool> {
+        if !value
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ',' | '.'))
+        {
+            return Ok(false);
+        }
+        let rpm = self.key == "rpm";
+        let width = if unit.is_empty() {
+            self.w
+        } else {
+            self.w - if rpm { 64. } else { 44. }
+        };
+        let n = value
+            .chars()
+            .map(|c| if c.is_ascii_digit() { 0.66 } else { 0.22 })
+            .sum::<f32>();
+        let h = (if rpm { 26. } else { self.body_h - 12. }).min((width - 8.) / n);
+        let y = if rpm {
+            self.y
+        } else {
+            header(self.opts) + (self.body_h - h) * 0.5
+        };
+        let mut x = (width - h * n) * 0.5 + 0.06 * h;
+        let lines = [
+            (0., 0., 0.5, 0.),
+            (0.5, 0., 0.5, 0.5),
+            (0.5, 0.5, 0.5, 1.),
+            (0., 1., 0.5, 1.),
+            (0., 0.5, 0., 1.),
+            (0., 0., 0., 0.5),
+            (0., 0.5, 0.5, 0.5),
+        ];
+        for c in value.chars() {
+            if let Some(d) = c.to_digit(10) {
+                let mask = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f][d as usize];
+                for (i, (a, b, c, d)) in lines.iter().enumerate() {
+                    if mask & (1 << i) != 0 {
+                        p.line(
+                            (x + a * h, y + b * h),
+                            (x + c * h, y + d * h),
+                            0.092 * h,
+                            ink,
+                        );
+                    }
+                }
+                x += 0.66 * h;
+            } else {
+                p.circle(x, y + h, 0.06 * h, ink, true);
+                x += 0.22 * h;
+            }
+        }
+        if !unit.is_empty() {
+            p.text(
+                unit,
+                width,
+                y,
+                self.w - width - 3.,
+                h,
+                11.,
+                self.muted,
+                false,
+                true,
+            )?;
+        }
+        Ok(true)
+    }
+}

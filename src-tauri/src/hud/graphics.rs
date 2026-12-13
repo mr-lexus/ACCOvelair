@@ -56,6 +56,8 @@ pub struct Painter {
     opacity_layer: Option<ID2D1Layer>,
     formats: HashMap<(u32, bool, i32), IDWriteTextFormat>,
     pub lcd: bool,
+    pub value_scale: f32,
+    pub label_scale: f32,
     pub opacity: f32,
     pub origin: (f32, f32, f32),
 }
@@ -117,6 +119,8 @@ impl Painter {
                 opacity_layer: None,
                 formats: HashMap::new(),
                 lcd: false,
+                value_scale: 1.,
+                label_scale: 1.,
                 opacity: 1.,
                 origin: (0., 0., 1.),
             })
@@ -263,18 +267,12 @@ impl Painter {
     ) -> Result<()> {
         self.aligned_text(s, x, y, w, h, size, c, bold, DWRITE_TEXT_ALIGNMENT_TRAILING)
     }
-    fn aligned_text(
+    fn format(
         &mut self,
-        s: &str,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
         size: f32,
-        c: Color,
         bold: bool,
         align: DWRITE_TEXT_ALIGNMENT,
-    ) -> Result<()> {
+    ) -> Result<IDWriteTextFormat> {
         let key = (size.to_bits(), bold, align.0);
         if !self.formats.contains_key(&key) {
             let format = unsafe {
@@ -303,13 +301,53 @@ impl Painter {
             }
             self.formats.insert(key, format);
         }
+        Ok(self.formats[&key].clone())
+    }
+    fn aligned_text(
+        &mut self,
+        s: &str,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        size: f32,
+        c: Color,
+        bold: bool,
+        align: DWRITE_TEXT_ALIGNMENT,
+    ) -> Result<()> {
+        if s.is_empty() || w <= 0. || h <= 0. {
+            return Ok(());
+        }
+        let utf16: Vec<_> = s.encode_utf16().collect();
+        let scale = if bold {
+            self.value_scale
+        } else {
+            self.label_scale
+        };
+        let mut size = size;
+        if scale != 1. {
+            // Measure the actual glyphs. Quantize fitted sizes to bound the format cache.
+            let format = self.format(size, bold, align)?;
+            let mut metrics = DWRITE_TEXT_METRICS::default();
+            unsafe {
+                self.fonts
+                    .CreateTextLayout(&utf16, &format, w, h)?
+                    .GetMetrics(&mut metrics)?;
+            }
+            let width_limit = size * w / metrics.width.max(1.);
+            let height_limit = h * if bold { 1. } else { 0.84 };
+            size = ((size * scale).min(width_limit).min(height_limit) * 4.)
+                .floor()
+                .max(1.)
+                / 4.;
+        }
+        let format = self.format(size, bold, align)?;
         // Centre Bahnschrift's cap height within the numeric readout.
         let y = if bold { y - size * 0.065 } else { y };
-        let utf16: Vec<_> = s.encode_utf16().collect();
         unsafe {
             self.target.DrawText(
                 &utf16,
-                &self.formats[&key],
+                &format,
                 &rect(x, y, w, h),
                 self.ink(c),
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,

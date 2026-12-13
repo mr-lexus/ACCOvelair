@@ -10,6 +10,9 @@ export type Lamp = {
   color: string
   size: number
   idle: boolean
+  backgroundOpacity?: number
+  showBorder?: boolean
+  labelScale?: number
 }
 export type Assist = { type: 'assist'; id: string; at: Point; lamps: Lamp[] }
 export type Guide = {
@@ -17,6 +20,7 @@ export type Guide = {
   id: string
   at: Point
   end: Point | null
+  thickness?: number
   color: string
   opacity: number
   enabled?: boolean
@@ -366,6 +370,7 @@ function validGuideLayout(layout: GuideLayout, ids: Set<unknown>) {
       (w.end !== null && !pt(w.end)) ||
       !color(w.color) ||
       !finite(w.opacity, 0.1, 1) ||
+      (w.thickness !== undefined && !finite(w.thickness, 1, 16)) ||
       (w.enabled !== undefined && typeof w.enabled !== 'boolean') ||
       typeof w.id !== 'string' ||
       !w.id ||
@@ -488,7 +493,10 @@ function validateLayout(layout: Layout) {
     if (w.type !== 'assist' || !pt(w.at) || !unique(w.id) || !Array.isArray(w.lamps) || !w.lamps.length) throw 0
     for (const l of w.lamps) {
       if (!Object.hasOwn(labels, l.signal) || signals.has(l.signal) ||
-        !color(l.color) || !finite(l.size, 16, 96) || typeof l.idle !== 'boolean') throw 0
+        !color(l.color) || !finite(l.size, 16, 96) || typeof l.idle !== 'boolean' ||
+        (l.backgroundOpacity !== undefined && !finite(l.backgroundOpacity, 0, 1)) ||
+        (l.showBorder !== undefined && typeof l.showBorder !== 'boolean') ||
+        (l.labelScale !== undefined && !finite(l.labelScale, 0.75, 1.5))) throw 0
       signals.add(l.signal)
     }
   }

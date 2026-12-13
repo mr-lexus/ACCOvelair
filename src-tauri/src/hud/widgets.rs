@@ -16,13 +16,13 @@ fn opt<'a>(key: &str, options: &'a Value, name: &str) -> &'a Value {
         })
         .unwrap_or(&Value::Null)
 }
-fn title_on(opts: &Value) -> bool {
+fn title_on(key: &str, opts: &Value) -> bool {
     opts["showTitle"]
         .as_bool()
-        .unwrap_or(opts["labels"] != false)
+        .unwrap_or(key != "radar" && opts["labels"] != false)
 }
-fn header(opts: &Value) -> f32 {
-    if title_on(opts) { 16. } else { 0. }
+fn header(key: &str, opts: &Value) -> f32 {
+    if title_on(key, opts) { 16. } else { 0. }
 }
 fn natural(key: &str, opts: &Value) -> (f32, f32) {
     let (w, h) = match key {
@@ -65,17 +65,17 @@ fn natural(key: &str, opts: &Value) -> (f32, f32) {
         "delta" | "steering" | "progress" => (145., 57.),
         _ => (151., 43.),
     };
-    (w, h + header(opts))
+    (w, h + header(key, opts))
 }
 fn cell_size(key: &str, options: &Value, available: f32) -> (f32, f32) {
     if key == "rpm" && options["showAssists"] == true && available < 210. {
-        return (available.max(140.), 92. + header(options));
+        return (available.max(140.), 92. + header(key, options));
     }
     if key == "position" && available <= 145. && opt(key, options, "showGaps") == true {
-        return (available, 82. + header(options));
+        return (available, 82. + header(key, options));
     }
     if key == "electronics" && available <= 145. {
-        return (available, 84. + header(options));
+        return (available, 84. + header(key, options));
     }
     natural(key, options)
 }
@@ -108,7 +108,7 @@ pub(super) fn size(_scene: &Scene, w: &Widget) -> (f32, f32) {
         let (col, rows) = panel_grid(w, d);
         return (
             col * d.columns as f32 + 12.,
-            rows.iter().sum::<f32>() + 12. + header(&w.options),
+            rows.iter().sum::<f32>() + 12. + header(&w.key, &w.options),
         );
     }
     natural(&w.key, &w.options)
@@ -171,6 +171,20 @@ impl Content<'_> {
     }
     fn n(&self, k: &str) -> f64 {
         self.option(k).as_f64().unwrap_or_default()
+    }
+    fn inner(&self, p: &mut Painter, default: Color, draw: impl FnOnce(&Painter, Color)) {
+        if self.opts["showInner"] == false {
+            return;
+        }
+        let alpha = self.opts["innerOpacity"]
+            .as_f64()
+            .unwrap_or(if self.key == "radar" { 0.25 } else { 1. });
+        if alpha > 0. {
+            let outer = p.opacity;
+            p.opacity *= alpha as f32;
+            draw(p, color(&self.opts["innerColor"], default));
+            p.opacity = outer;
+        }
     }
     fn tr<'a>(&self, s: &'a str) -> &'a str {
         self.scene.tr(s)
@@ -247,6 +261,13 @@ impl Content<'_> {
     fn reading(&self, p: &mut Painter, value: &str, unit: &str, ink: u32) -> Result<()> {
         let w = self.w;
         let y = self.y;
+        let unit = if self.opts["showUnits"] == false
+            || (self.key == "rpm" && self.opts["labels"] == false)
+        {
+            ""
+        } else {
+            unit
+        };
         if self.style == "lcd"
             && matches!(self.key, "gear" | "speed" | "fuel" | "rpm")
             && self.segments(p, value, unit, ink)?
@@ -259,7 +280,7 @@ impl Content<'_> {
             return p.text(
                 value,
                 0.,
-                header(self.opts),
+                header(self.key, self.opts),
                 w,
                 h,
                 (h * 0.94).min(w * 0.88),
@@ -295,14 +316,54 @@ impl Content<'_> {
         );
         let stacked = self.key == "fuel-estimate" && w <= 130.;
         let top = if single {
-            header(self.opts) + (self.body_h - 40.) / 2.
+            header(self.key, self.opts) + (self.body_h - 40.) / 2.
         } else if stacked {
             y - 11.
         } else {
             y - 5.
         };
         let center = stacked || matches!(self.key, "session" | "delta");
-        p.text(value, 9., top, w - 18., 40., size, ink, true, center)?;
+        let custom_text = p.value_scale != 1. || p.label_scale != 1.;
+        let reserve = if !custom_text || stacked {
+            0.
+        } else if self.key == "position" && self.option("showGaps") == true && w > 145. {
+            w - 65.
+        } else if self.key == "progress" && self.opts["showDecor"] != false {
+            30.
+        } else if self.key == "lap" && self.s()["validLap"] == true {
+            24.
+        } else if unit.is_empty() {
+            0.
+        } else {
+            (unit.chars().count() as f32 * 7. + 5.).clamp(22., w * 0.48)
+        };
+        let row_h = if custom_text
+            && matches!(
+                self.key,
+                "rpm"
+                    | "sector"
+                    | "fuel-plan"
+                    | "fuel-estimate"
+                    | "progress"
+                    | "steering"
+                    | "delta"
+                    | "position"
+            ) {
+            34.
+        } else {
+            40.
+        };
+        p.text(
+            value,
+            9.,
+            top + (40. - row_h) / 2.,
+            w - 18. - reserve,
+            row_h,
+            size,
+            ink,
+            true,
+            center,
+        )?;
         if self.key == "lap" && self.s()["validLap"] == true {
             let x = w - 20.;
             let y = top + 20.;
@@ -310,7 +371,7 @@ impl Content<'_> {
             p.line((x - 5., y), (x - 1., y + 4.), 2., GOOD);
             p.line((x - 1.5, y + 4.), (x + 5., y - 4.), 2., GOOD);
         }
-        if self.key == "progress" {
+        if self.key == "progress" && self.opts["showDecor"] != false {
             for row in 0..3 {
                 for col in 0..5 {
                     let color = if (row + col) % 2 == 0 {
@@ -334,9 +395,9 @@ impl Content<'_> {
             let warning = self.key == "lap";
             p.right(
                 unit,
-                9.,
+                if custom_text { w - 10. - reserve } else { 9. },
                 top + 5.,
-                w - 19.,
+                if custom_text { reserve } else { w - 19. },
                 30.,
                 if self.key == "fuel" {
                     16.
@@ -352,20 +413,24 @@ impl Content<'_> {
         Ok(())
     }
     fn speed_stack(&self, p: &mut Painter, value: &str, unit: &str) -> Result<()> {
-        let y = header(self.opts) + (self.body_h - 70.) / 2.;
+        let y = header(self.key, self.opts) + (self.body_h - 70.) / 2.;
         p.text(value, 0., y, self.w, 51., 48., self.ink, true, true)?;
         p.text(unit, 0., y + 49., self.w, 20., 13., self.muted, false, true)
     }
     fn row(&self, p: &mut Painter, index: usize, name: &str, value: &str, ink: u32) -> Result<()> {
         let y = self.y + index as f32 * 20.;
         if index == 0 {
-            p.rounded(6., y, self.w - 12., 20., 3., TILE);
+            self.inner(p, TILE, |p, c| p.rounded(6., y, self.w - 12., 20., 3., c));
         }
         p.text(
-            self.tr(name),
+            if self.opts["labels"] != false {
+                self.tr(name)
+            } else {
+                ""
+            },
             11.,
             y,
-            self.w * 0.48,
+            self.w * 0.45 - 11.,
             20.,
             11.,
             self.muted,
@@ -384,6 +449,9 @@ impl Content<'_> {
         )
     }
     fn detail(&self, p: &mut Painter, s: &str) -> Result<()> {
+        if self.opts["showDetail"] == false {
+            return Ok(());
+        }
         let narrow = self.w <= 130.;
         let y = self.y + if narrow { 37. } else { 32. };
         p.rect(10., y, self.w - 20., 1., TRACK);
@@ -443,12 +511,21 @@ impl Content<'_> {
                 let strip_y = if self.option("showAssists") == true {
                     self.rpm_lights(p, color)?
                 } else {
-                    reading(p, self.number("rpm", 0), "об/мин", color)?;
+                    if self.opts["showReading"] != false {
+                        reading(p, self.number("rpm", 0), "об/мин", color)?;
+                    }
                     self.y + 32.
                 };
+                if self.opts["showScale"] == false && self.opts["showReading"] != false {
+                    return Ok(());
+                }
                 p.rev_strip(
                     10.,
-                    strip_y,
+                    if self.opts["showReading"] == false && self.option("showAssists") != true {
+                        self.y + 16.
+                    } else {
+                        strip_y
+                    },
                     self.w - 19.,
                     9.,
                     if self.w > 250. { 32 } else { 18 },
@@ -497,13 +574,18 @@ impl Content<'_> {
                     },
                     c,
                 )?;
+                if self.opts["showScale"] == false {
+                    return Ok(());
+                }
                 let width = self.w - 20.;
                 let mid = 10. + width / 2.;
                 let y = self.y + 36.;
                 p.rounded(10., y, width, 5., 2., TRACK);
-                for i in 1..10 {
-                    let x = 10. + width * i as f32 / 10.;
-                    p.rect(x, y - 4., 1., 2., TRACK);
+                if self.opts["showTicks"] != false {
+                    for i in 1..10 {
+                        let x = 10. + width * i as f32 / 10.;
+                        p.rect(x, y - 4., 1., 2., TRACK);
+                    }
                 }
                 if let Some(v) = v {
                     if delta {
@@ -561,9 +643,13 @@ impl Content<'_> {
                 {
                     let x = 7.5 + (i % per_row) as f32 * width;
                     let y = self.y + (i / per_row) as f32 * 36.;
-                    p.rounded(x, y, width - 3., 34., 3., TILE);
+                    self.inner(p, TILE, |p, c| p.rounded(x, y, width - 3., 34., 3., c));
                     p.text(
-                        label,
+                        if self.opts["labels"] != false {
+                            label
+                        } else {
+                            ""
+                        },
                         x,
                         y + 1.,
                         width - 3.,
@@ -576,7 +662,11 @@ impl Content<'_> {
                     p.text(
                         &self.number(k, 0),
                         x,
-                        y + 11.,
+                        y + if self.opts["labels"] != false {
+                            11.
+                        } else {
+                            5.
+                        },
                         width - 3.,
                         23.,
                         20.,
@@ -587,6 +677,7 @@ impl Content<'_> {
                 }
             }
             "damage" => {
+                p.label_scale = p.value_scale;
                 for (i, (name, col, row)) in [
                     ("Перед", 1, 0),
                     ("Зад", 1, 2),
@@ -601,18 +692,21 @@ impl Content<'_> {
                     let x = 8. + *col as f32 * width;
                     let y = self.y + 1. + *row as f32 * 21.;
                     let v = s["damage"][i].as_f64();
-                    p.rounded(
-                        x,
-                        y,
-                        width - 2.,
-                        19.,
-                        3.,
-                        if v.is_some_and(|n| n > 0.) {
-                            0xbc3049
-                        } else {
-                            TILE
-                        },
-                    );
+                    let damaged = v.is_some_and(|n| n > 0.);
+                    let mut text = if damaged { HOT } else { ink };
+                    self.inner(p, TILE, |p, c| {
+                        if damaged && p.opacity >= 0.5 {
+                            text = WHITE;
+                        }
+                        p.rounded(
+                            x,
+                            y,
+                            width - 2.,
+                            19.,
+                            3.,
+                            if damaged { 0xbc3049 } else { c },
+                        );
+                    });
                     p.text(
                         if v.is_some() { self.tr(name) } else { "—" },
                         x,
@@ -620,7 +714,7 @@ impl Content<'_> {
                         width - 2.,
                         19.,
                         10.,
-                        ink,
+                        text,
                         false,
                         true,
                     )?;
@@ -684,7 +778,11 @@ impl Content<'_> {
                     {
                         let y = self.y + if stacked { 31. } else { 0. } + i as f32 * 17.;
                         p.text(
-                            self.tr(name),
+                            if self.opts["labels"] != false {
+                                self.tr(name)
+                            } else {
+                                ""
+                            },
                             x,
                             y,
                             value_x - x - 3.,
@@ -754,11 +852,14 @@ impl Content<'_> {
                         None => ("—", ink),
                     }
                 };
+                p.label_scale = p.value_scale;
                 let flag = key == "flags";
                 let y = self.y + if flag { 0. } else { 2. };
-                p.opacity = 0.13;
-                p.rounded(7., y, self.w - 14., 25., 4., c);
-                p.opacity = 1.;
+                if self.opts["showInner"] != false {
+                    p.opacity = 0.13;
+                    p.rounded(7., y, self.w - 14., 25., 4., c);
+                    p.opacity = 1.;
+                }
                 if flag {
                     p.rect(13., y + 6., 1.5, 14., c);
                     p.rect(15., y + 6., 9., 8., c);
@@ -815,6 +916,7 @@ impl Content<'_> {
                     },
                     if warning { WARN } else { ink },
                 )?;
+                let units = self.opts["showUnits"] != false;
                 if key == "fuel-estimate" {
                     self.detail(
                         p,
@@ -822,20 +924,24 @@ impl Content<'_> {
                             "{}  {} {}",
                             self.tr("Расход"),
                             self.number("fuelPerLap", 2),
-                            self.tr("л/круг")
+                            if units { self.tr("л/круг") } else { "" }
                         ),
                     )?;
                 }
-                if key == "fuel-plan" && self.opts["labels"] != false {
+                if key == "fuel-plan"
+                    && self.opts["showDetail"]
+                        .as_bool()
+                        .unwrap_or(self.opts["labels"] != false)
+                {
                     self.detail(
                         p,
                         &format!(
                             "{} × {} {} {} {}",
                             self.n("laps"),
                             self.number("fuelPerLap", 2),
-                            self.tr("л +"),
+                            if units { self.tr("л +") } else { "+" },
                             self.n("reserve"),
-                            self.tr("л")
+                            if units { self.tr("л") } else { "" }
                         ),
                     )?;
                 }
@@ -849,9 +955,20 @@ impl Content<'_> {
                         p,
                         i,
                         name,
-                        &format!("{} {}", self.temperature(self.num(k)), self.temp_unit()),
+                        &format!(
+                            "{} {}",
+                            self.temperature(self.num(k)),
+                            if self.opts["showUnits"] == false {
+                                ""
+                            } else {
+                                self.temp_unit()
+                            }
+                        ),
                         ink,
                     )?;
+                }
+                if self.opts["showDetail"] == false {
+                    return Ok(());
                 }
                 let grip = match s["grip"].as_str() {
                     Some("Оптимальное сцепление") => "Оптимально",
@@ -944,7 +1061,58 @@ fn draw_field(
         },
     );
     let gear = w.key == "gear";
-    let h = header(&w.options);
+    let panel = w.dashboard.is_some();
+    let radius = if matches!(style, "sport" | "lcd") {
+        1.
+    } else if embedded {
+        4.
+    } else if gt {
+        6.
+    } else {
+        10.
+    };
+    let surface = if stealth {
+        DARK
+    } else if gear {
+        accent
+    } else if style == "sport" {
+        if embedded { 0x101f2a } else { 0x060c14 }
+    } else if style == "gt" {
+        if embedded { 0x1d1b19 } else { 0x100f0e }
+    } else if embedded {
+        CELL
+    } else if gt {
+        DARK
+    } else {
+        0x0d1521
+    };
+    let opts = &w.options;
+    let radar = w.key == "radar";
+    let surface = color(&opts["backgroundColor"], surface);
+    let radius = opts["cornerRadius"].as_f64().map_or(radius, |n| n as f32);
+    let default_alpha = if stealth && embedded {
+        0.38
+    } else if embedded || gear {
+        1.
+    } else {
+        0.96
+    };
+    let alpha = if opts["showBackground"]
+        .as_bool()
+        .unwrap_or(!radar && (!stealth || embedded))
+    {
+        opts["backgroundOpacity"].as_f64().unwrap_or(default_alpha) as f32
+    } else {
+        0.
+    };
+    let gear_ink = if alpha >= 0.5 {
+        contrast(surface)
+    } else {
+        accent
+    };
+    p.value_scale = opts["valueScale"].as_f64().unwrap_or(1.) as f32;
+    p.label_scale = opts["labelScale"].as_f64().unwrap_or(1.) as f32;
+    let h = header(&w.key, &w.options);
     let valign = if w.dashboard.is_none() {
         (height - cell_size(&w.key, &w.options, width).1).max(0.) / 2.
     } else {
@@ -958,14 +1126,17 @@ fn draw_field(
         style,
         accent,
         body_h: height - h,
-        ink: if gear && stealth {
-            accent
-        } else if gear {
-            contrast(accent)
-        } else {
-            WHITE
-        },
-        muted: if gear { contrast(accent) } else { MUTED },
+        ink: color(&opts["valueColor"], if gear { gear_ink } else { WHITE }),
+        muted: color(
+            &opts["labelColor"],
+            if gear {
+                gear_ink
+            } else if panel {
+                WHITE
+            } else {
+                MUTED
+            },
+        ),
         w: width,
         y: h + 6. + valign,
     };
@@ -995,52 +1166,35 @@ fn draw_field(
     if w.dashboard.as_ref().is_some_and(|d| d.cells.is_empty()) && !scene.editing {
         return Ok(false);
     }
-    let panel = w.dashboard.is_some();
-    let radius = if matches!(style, "sport" | "lcd") {
-        1.
-    } else if embedded {
-        4.
-    } else if gt {
-        6.
-    } else {
-        10.
-    };
-    let surface = if gear {
-        accent
-    } else if style == "sport" {
-        if embedded { 0x101f2a } else { 0x060c14 }
-    } else if style == "gt" {
-        if embedded { 0x1d1b19 } else { 0x100f0e }
-    } else if embedded {
-        CELL
-    } else if gt {
-        DARK
-    } else {
-        0x0d1521
-    };
-    if !embedded && !gear {
-        p.opacity = 0.96;
-    }
-    if !stealth {
-        p.rounded(0., 0., width, height, radius, surface);
-    } else if embedded {
-        p.opacity = 0.38;
-        p.rounded(1., 1., width - 2., height - 2., 4., DARK);
-    }
-    p.opacity = 1.;
-    if embedded && style == "sport" && !gear {
-        p.rect(0., 0., 2., height, accent);
-    }
-    if !embedded && !gear && !stealth {
-        p.outline(width, height, radius, TRACK);
-    }
-    if h == 0. && !embedded && !gear && !stealth && !w.accent.is_null() {
-        p.rounded(1., height / 2. - 10., 3., 20., 1.5, accent);
+    if alpha > 0. {
+        let inset = if stealth && embedded { 1. } else { 0. };
+        p.opacity = alpha;
+        p.rounded(
+            inset,
+            inset,
+            width - inset * 2.,
+            height - inset * 2.,
+            radius,
+            surface,
+        );
+        p.opacity = 1.;
+        if embedded && style == "sport" && !gear {
+            p.rect(0., 0., 2., height, accent);
+        }
+        if opts["showBorder"]
+            .as_bool()
+            .unwrap_or(!embedded && !gear && !stealth && !radar)
+        {
+            p.outline(width, height, radius, color(&opts["borderColor"], TRACK));
+        }
+        if h == 0. && !embedded && !gear && !stealth && !w.accent.is_null() {
+            p.rounded(1., height / 2. - 10., 3., 20., 1.5, accent);
+        }
     }
     if h > 0. {
-        let start = if embedded { 9. } else { 24. };
+        let start = if embedded || alpha <= 0. { 9. } else { 24. };
         let mark = if gear { ctx.ink } else { accent };
-        if !embedded {
+        if !embedded && alpha > 0. {
             if gt {
                 for x in [9., 14.] {
                     p.line((x, 15.), (x + 4., 7.), 3., mark);
@@ -1054,14 +1208,20 @@ fn draw_field(
             &title,
             start,
             2.,
-            width - start - 5.,
+            width
+                - start
+                - if panel && width >= 240. && alpha > 0. {
+                    74.
+                } else {
+                    5.
+                },
             18.,
             if panel { 11. } else { 10. },
-            if panel { WHITE } else { ctx.muted },
+            ctx.muted,
             false,
             false,
         )?;
-        if panel && width >= 240. {
+        if panel && width >= 240. && alpha > 0. {
             for i in 0..10 {
                 let x = width - 15. - i as f32 * 6.;
                 p.line(
@@ -1113,7 +1273,7 @@ fn draw_field(
             let field = Widget {
                 key: cell.key.clone(),
                 options: cell.options.clone(),
-                accent: w.accent.clone(),
+                accent: cell.options.get("accent").unwrap_or(&w.accent).clone(),
                 ..Default::default()
             };
             draw_field(

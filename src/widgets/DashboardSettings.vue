@@ -2,11 +2,12 @@
 import { vt } from '../i18n'
 import { computed, ref } from 'vue'
 import type { Options } from './addons'
+import type { Extra, HudTheme } from '../model'
 import { panelStyles, widgetByKey } from './catalog'
 import { addDashboardCell, dashboardRows, dashboardWidgets, fits, type Dashboard, type DashboardCell } from './dashboard'
 import WidgetOptions from './WidgetOptions.vue'
 
-const props = defineProps<{ dashboard: Dashboard; options: Options; editor?: boolean }>()
+const props = defineProps<{ dashboard: Dashboard; options: Options; editor?: boolean; panel: Extra; theme?: HudTheme }>()
 const selected = ref(props.dashboard.cells[0]?.id ?? '')
 const cell = computed(() => props.dashboard.cells.find((item) => item.id === selected.value))
 const choice = ref('speed')
@@ -103,7 +104,7 @@ function remove() {
         </select>
       </label>
       <details><summary>{{ vt('Настройка поля') }}</summary>
-        <WidgetOptions :widget-key="cell.key" :options="cell.options" />
+        <WidgetOptions :key="cell.id" :widget-key="cell.key" :options="cell.options" :panel="panel" :theme="theme" />
       </details>
       <button type="button" class="text-btn danger" @click="remove">{{ vt('Удалить поле') }}</button>
     </template>

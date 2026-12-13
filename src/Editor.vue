@@ -271,7 +271,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
       </header>
       <WidgetPreview class="builder-preview" :widget-key="widget.key" :sample-widget="widget"
         :units="draft.units" :theme="hudLayout.theme" :data="demo" :scale="2" />
-      <DashboardSettings :dashboard="widget.dashboard" :options="widget.options" :editor="true" />
+      <DashboardSettings :dashboard="widget.dashboard" :options="widget.options" :panel="widget" :theme="hudLayout.theme" :editor="true" />
     </div>
     <dialog ref="catalogDialog" class="detail-dialog editor-catalog" @close="catalogOpen = false" :aria-label="vt('Каталог виджетов')">
       <header class="dialog-header"><h2>{{ vt('Каталог виджетов') }}</h2>
@@ -414,6 +414,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           v-else-if="widget && (widget.type === 'guide' || section === 'properties')"
           :is="registry[widget.type].settings"
           :widget="widget"
+          v-bind="widget.type === 'guide' ? { preset } : {}"
           :key="widget.id"
         />
         <div
@@ -433,7 +434,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
           </button>
         </div>
         </template>
-        <DashboardSettings v-if="!offline && building && widget?.type === 'extra' && widget.dashboard" :dashboard="widget.dashboard" :options="widget.options" />
+        <DashboardSettings v-if="!offline && building && widget?.type === 'extra' && widget.dashboard" :dashboard="widget.dashboard" :options="widget.options" :panel="widget" :theme="hudLayout.theme" />
         <p v-if="!widget && section === 'properties'" class="helper">{{ vt('Выберите объект на холсте или в списке.') }}</p>
       </div>
       <p v-if="error" class="error" role="alert">{{ translatedError(error) }}</p>

@@ -100,6 +100,10 @@ function makeCell(...[key, column, row, width = 1, height = 1, options]: Slot): 
   return { id: crypto.randomUUID(), key, column, row, width, height, options: { ...widgetDefaults(key), ...options } }
 }
 
+export function templateTitle(panelKey: string, fieldKey: string) {
+  return templates[panelKey]?.slots.find(([key]) => key === fieldKey)?.[5]?.showTitle
+}
+
 export function newDashboard(key: string): Dashboard {
   const { columns, slots } = templates[key]
   return { columns, cells: slots.map(slot => makeCell(...slot)) }

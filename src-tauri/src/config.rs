@@ -144,6 +144,9 @@ fn valid_widgets(layout: &Value) -> bool {
                         }) && color(&lamp["color"])
                             && between(&lamp["size"], 16.0, 96.0)
                             && lamp["idle"].is_boolean()
+                            && lamp.get("backgroundOpacity").is_none_or(|v| between(v, 0., 1.))
+                            && lamp.get("showBorder").is_none_or(Value::is_boolean)
+                            && lamp.get("labelScale").is_none_or(|v| between(v, 0.75, 1.5))
                     })
             })
     }) || signals.len() != 2
@@ -158,6 +161,7 @@ fn valid_widgets(layout: &Value) -> bool {
                     && widget_id(w).is_some_and(|id| ids.insert(id))
                     && w["key"].is_string()
                     && w["options"].is_object()
+                    && acc_overlay::hud::valid_appearance(w)
                     && w.get("enabled").is_none_or(Value::is_boolean)
                     && w.get("scale").is_none_or(|v| between(v, 0.5, 2.0))
                     && w.get("opacity").is_none_or(|v| between(v, 0.15, 1.0))
@@ -194,6 +198,7 @@ fn valid_dashboard(value: &Value) -> bool {
             && column + width <= columns + 1 && row + height <= 7
             && widget_id(cell).is_some_and(|id| ids.insert(id))
             && cell["key"].as_str().is_some_and(|key| !key.is_empty() && !key.starts_with("dash-"))
+            && acc_overlay::hud::valid_appearance(cell)
             && cell["options"].as_object().is_some_and(|options| options.values().all(|v|
                 v.is_string() || v.is_boolean() || v.is_number()))
             && (row..row + height).all(|y| (column..column + width).all(|x| occupied.insert((x, y))))
@@ -213,6 +218,7 @@ fn guide_layout(layout: &Value, built_in: bool) -> bool {
                             .is_some_and(|p| point(p) || (!built_in && p.is_null()))
                         && color(&w["color"])
                         && between(&w["opacity"], 0.1, 1.0)
+                        && w.get("thickness").is_none_or(|v| between(v, 1., 16.))
                         && w.get("enabled").is_none_or(Value::is_boolean)
                 })
         })
@@ -363,6 +369,22 @@ fn atomic_write(path: &Path, v: &Value) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn validates_appearance_in_both_standalone_widgets_and_panel_cells() {
+        let mut profile = promote_for_visibility(None, DEFAULT_VISIBILITY_KEY);
+        profile["layouts"]["default"]["extras"] = json!([
+            {"type":"extra","key":"radar","id":"r","at":{"x":0.2,"y":0.6},"options":{"innerOpacity":0.25}},
+            {"type":"extra","key":"dash-race","id":"p","at":{"x":0.6,"y":0.8},"options":{"showBackground":false},
+             "dashboard":{"columns":1,"cells":[{"key":"speed","id":"s","column":1,"row":1,"width":1,"height":1,"options":{"labelScale":1.5}}]}}
+        ]);
+        assert!(validate(&profile).is_ok());
+        profile["layouts"]["default"]["extras"][0]["options"]["innerOpacity"] = json!(-0.2);
+        assert!(validate(&profile).is_err());
+        profile["layouts"]["default"]["extras"][0]["options"] = json!({});
+        profile["layouts"]["default"]["extras"][1]["dashboard"]["cells"][0]["options"]["labelScale"] = json!(2);
+        assert!(validate(&profile).is_err());
+    }
 
     #[test]
     fn malformed_legacy_positions_and_car_views_are_not_promoted() {

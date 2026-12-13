@@ -155,6 +155,125 @@ fn widget_opacity_applies_to_the_composited_tile() {
 }
 
 #[test]
+fn radar_has_transparent_corners_and_separate_fill_and_traffic() {
+    let data = Data {
+        sample: json!({"radar":[{"x":10,"y":0},{"x":4,"y":5}]}),
+        ..Default::default()
+    };
+    let render = |options, opacity| {
+        let scene = scene(json!({"widgets":[{"type":"extra","key":"radar",
+            "accent":"#00ff00","at":{"x":0.5,"y":0.5},"options":options,"opacity":opacity}]}));
+        graphics::bitmap(&scene, &data, 156, 150, 1.).unwrap()
+    };
+    let pixel = |frame: &[u8], x: usize, y: usize| {
+        let start = (y * 156 + x) * 4;
+        <[u8; 4]>::try_from(&frame[start..start + 4]).unwrap()
+    };
+    let (default, bounds) = render(json!({}), 1.);
+    assert_eq!(bounds[0].height, 150.);
+    assert_eq!(pixel(&default, 4, 4)[3], 0);
+    assert_eq!(pixel(&default, 1, 72)[3], 0);
+    assert!((63..=65).contains(&pixel(&default, 93, 87)[3]));
+    assert_eq!(pixel(&default, 78, 76), [0, 255, 0, 255]);
+    assert_eq!(pixel(&default, 108, 72), [246, 248, 252, 255]);
+    let (clear, _) = render(json!({"showInner":false,"opponentColor":"#123456"}), 1.);
+    assert_eq!(pixel(&clear, 93, 87)[3], 0);
+    assert_eq!(pixel(&clear, 108, 72), [18, 52, 86, 255]);
+    assert_eq!(pixel(&clear, 90, 57), [255, 98, 115, 255]);
+    let (background, _) = render(
+        json!({"showBackground":true,"backgroundColor":"#1100aa",
+        "backgroundOpacity":1,"innerOpacity":0}),
+        1.,
+    );
+    assert_eq!(pixel(&background, 12, 12), [17, 0, 170, 255]);
+    assert_eq!(pixel(&background, 93, 87), [17, 0, 170, 255]);
+    let (faded, _) = render(json!({"innerOpacity":0.5}), 0.5);
+    assert!((63..=65).contains(&pixel(&faded, 93, 87)[3]));
+    assert!((127..=129).contains(&pixel(&faded, 78, 76)[3]));
+    let (_, titled) = render(json!({"showTitle":true,"labels":true}), 1.);
+    assert_eq!(titled[0].height, 166.);
+}
+
+#[test]
+fn transparent_dashboard_preserves_cell_overrides_and_does_not_bleed_into_siblings() {
+    let panel = scene(json!({"widgets":[{"type":"extra","key":"dash-custom",
+    "options":{"showBackground":false,"showTitle":false,"panelStyle":"sport"},
+    "dashboard":{"columns":2,"cells":[
+        {"key":"gear","column":1,"row":1,"width":1,"height":1,
+         "options":{"showBackground":false,"showTitle":false,"valueScale":0.75}},
+        {"key":"gear","column":2,"row":1,"width":1,"height":1,
+         "options":{"showTitle":false,"backgroundColor":"#4f2dc7","valueScale":1.5}}
+    ]}}]}));
+    let data = Data {
+        sample: json!({"gear":4}),
+        ..Default::default()
+    };
+    let (rgba, _) = graphics::bitmap(&panel, &data, 248, 58, 1.).unwrap();
+    let pixel = |x: usize, y: usize| &rgba[(y * 248 + x) * 4..(y * 248 + x) * 4 + 4];
+    assert_eq!(pixel(1, 1)[3], 0);
+    assert_eq!(pixel(16, 16)[3], 0);
+    assert_eq!(pixel(142, 16), [79, 45, 199, 255]);
+    assert!(
+        rgba.chunks_exact(248 * 4)
+            .any(|r| r[..118 * 4].chunks_exact(4).any(|p| p[3] == 255))
+    );
+}
+
+#[test]
+fn transparent_inner_tiles_keep_warning_colors_and_independent_text_sizes() {
+    let data = Data {
+        sample: json!({"pressurePsi":[31.1,26.8,24.8,26.3]}),
+        ..Default::default()
+    };
+    let render = |values, labels| {
+        let scene = scene(
+            json!({"widgets":[{"type":"extra","key":"pressure","at":{"x":0.5,"y":0.5},
+            "options":{"showBackground":false,"showInner":false,"highPsi":29,"lowPsi":25,
+                       "valueScale":values,"labelScale":labels,"valueColor":"#33ee55","labelColor":"#fefedd"}}]}),
+        );
+        graphics::bitmap(&scene, &data, 149, 104, 1.).unwrap().0
+    };
+    let large = render(1.5, 1.5);
+    for c in [graphics::WARN, graphics::BLUE, 0x33ee55] {
+        assert!(
+            large
+                .chunks_exact(4)
+                .any(|p| p[0..3] == c.to_be_bytes()[1..])
+        );
+    }
+    // Neither the hot nor the cold wheel should bring back its tile.
+    for y in [27, 65] {
+        assert_eq!(large[(149 * y + 10) * 4 + 3], 0);
+    }
+    let title = 149 * 16 * 4;
+    let small_values = render(0.75, 1.5);
+    assert_eq!(&large[..title], &small_values[..title]);
+    assert_ne!(&large[title..], &small_values[title..]);
+    assert_ne!(&large[..title], &render(1.5, 0.75)[..title]);
+}
+
+#[test]
+fn appearance_validation_accepts_legacy_profiles_and_bounds_new_values() {
+    for opts in [
+        json!({}),
+        json!({"showTitle":false,"backgroundOpacity":0,"innerColor":"#abcdef","labelScale":1.5}),
+    ] {
+        assert!(valid_appearance(&json!({"key":"radar","options":opts})));
+    }
+    for opts in [
+        json!({"showInner":1}),
+        json!({"valueScale":0.74}),
+        json!({"innerColor":"red"}),
+        json!({"backgroundOpacity":1.01}),
+    ] {
+        assert!(!valid_appearance(&json!({"key":"radar","options":opts})));
+    }
+    assert!(valid_appearance(
+        &json!({"key":"example.addon","options":{"labelScale":12}})
+    ));
+}
+
+#[test]
 fn dashboard_styles_change_pixels_without_changing_geometry() {
     let mut panel = scene(
         json!({"theme":"gt90","widgets":[{"type":"extra","key":"dash-gt",

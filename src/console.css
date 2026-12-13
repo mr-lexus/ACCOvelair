@@ -126,12 +126,21 @@ button.catalog-preview-button:focus-visible { outline-offset: -3px; }
 .editor .calibration-controls, .editor .live-object-controls { display: grid; gap: 6px; }
 .editor .calibration-controls :is(details, .helper) { margin: 0; }
 .editor .toolbox fieldset { min-inline-size: 0; border-color: var(--border); }
-.editor .widget-inspector label:has(input[type='range']) {
+.editor :is(.toolbox fieldset, .appearance) label:has(input[type='range']) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(34px, .9fr) 36px;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 5px;
+  margin-block: 8px;
 }
-.editor .widget-inspector input[type='range'] { width: 100%; min-width: 0; margin-inline: 0; }
+.editor :is(.toolbox fieldset, .appearance) input[type='range'] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.editor :is(.toolbox fieldset, .appearance) output { grid-column: 2; grid-row: 1; }
 .editor .editor-assists { margin: 0 0 10px; }
 .editor .editor-assists .chips { margin-bottom: 2px; }
 .editor .builder-launch { width: 100%; margin-top: 5px; }

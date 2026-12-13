@@ -9,7 +9,7 @@ export function previewServer(): Plugin {
     name: 'rust-hud-preview',
     handleHotUpdate({ file, server }) {
       const path = file.replaceAll('\\', '/')
-      if (path.includes('/src-tauri/src/hud/') || path.endsWith('/catalog-data.json') || path.endsWith('/locales.en.json')) {
+      if (path.includes('/src-tauri/src/hud/') || path.endsWith('/catalog-data.json') || path.endsWith('/appearance.json') || path.endsWith('/locales.en.json')) {
         restart?.()
         server.ws.send({ type: 'full-reload' })
         return []

@@ -29,6 +29,7 @@
   },
   {
     "key": "speed",
+    "appearance": ["values", "showUnits"],
     "title": "Скорость",
     "category": "Управление",
     "description": "Крупная текущая скорость в единицах из общих настроек.",
@@ -36,6 +37,7 @@
   },
   {
     "key": "gear",
+    "appearance": ["values"],
     "title": "Передача",
     "category": "Управление",
     "description": "Номер передачи, N для нейтрали и R для заднего хода.",
@@ -43,6 +45,7 @@
   },
   {
     "key": "rpm",
+    "appearance": ["values", "labels", "inner", "showScale", "showReading"],
     "title": "Тахометр",
     "category": "Управление",
     "description": "Шкала оборотов подсвечивается на выбранной доле от максимума двигателя.",
@@ -66,6 +69,7 @@
   },
   {
     "key": "pedals",
+    "appearance": ["values", "labels", "showTicks", "showReading", "gasColor", "brakeColor", "clutchColor"],
     "title": "Шкалы педалей",
     "category": "Управление",
     "description": "Положение газа, тормоза и сцепления в текущий момент.",
@@ -96,6 +100,7 @@
   },
   {
     "key": "inputs",
+    "appearance": ["labels", "inner", "showGrid", "lineWidth", "gasColor", "brakeColor", "clutchColor"],
     "title": "График педалей",
     "category": "Управление",
     "description": "Педали за последние секунды. Отдельные отметки показывают срабатывания TC и ABS.",
@@ -125,6 +130,7 @@
   },
   {
     "key": "steering",
+    "appearance": ["values", "showScale", "showTicks"],
     "title": "Положение руля",
     "category": "Управление",
     "description": "Показывает сторону и величину ввода руля в шкале ACC.",
@@ -132,6 +138,7 @@
   },
   {
     "key": "pressure",
+    "appearance": ["values", "labels", "showUnits", "inner", "showAxles"],
     "title": "Давление шин",
     "category": "Состояние машины",
     "description": "Давление по четырём колёсам. Необязательные пороги позволяют выделять отклонения.",
@@ -158,6 +165,7 @@
   },
   {
     "key": "tyre-temp",
+    "appearance": ["values", "labels", "showUnits", "inner", "showAxles"],
     "title": "Температура ядра шин",
     "category": "Состояние машины",
     "description": "Температура ядра каждой шины. Используйте её, чтобы сравнить колёса после нескольких кругов.",
@@ -175,6 +183,7 @@
   },
   {
     "key": "brake-temp",
+    "appearance": ["values", "labels", "showUnits", "inner", "showAxles"],
     "title": "Температура тормозов",
     "category": "Состояние машины",
     "description": "Температура дисков по каждому колесу.",
@@ -192,6 +201,7 @@
   },
   {
     "key": "suspension",
+    "appearance": ["values", "labels", "showUnits", "inner", "showScale", "showAxles"],
     "title": "Ход подвески",
     "category": "Состояние машины",
     "description": "Ход подвески по четырём колёсам в миллиметрах.",
@@ -209,6 +219,7 @@
   },
   {
     "key": "wheel-slip",
+    "appearance": ["values", "labels", "showUnits", "inner", "showAxles"],
     "title": "Проскальзывание колёс",
     "category": "Состояние машины",
     "description": "Продольное проскальзывание каждого колеса в процентах.",
@@ -226,6 +237,7 @@
   },
   {
     "key": "coolant",
+    "appearance": ["values", "showUnits"],
     "title": "Охлаждающая жидкость",
     "category": "Состояние машины",
     "description": "Температура охлаждающей жидкости двигателя.",
@@ -243,6 +255,7 @@
   },
   {
     "key": "brake-life",
+    "appearance": ["values", "labels", "showUnits", "inner", "showAxles"],
     "title": "Колодки и диски",
     "category": "Состояние машины",
     "description": "Толщина колодок или дисков для каждого колеса в миллиметрах.",
@@ -276,6 +289,7 @@
   },
   {
     "key": "tyre-sets",
+    "appearance": ["values", "labels", "inner"],
     "title": "Комплекты шин",
     "category": "Состояние машины",
     "description": "Текущий комплект шин и комплект, выбранный для следующего пит-стопа.",
@@ -290,6 +304,7 @@
   },
   {
     "key": "electronics",
+    "appearance": ["values", "labels", "inner"],
     "title": "Уровни электроники",
     "category": "Состояние машины",
     "description": "Выбранные уровни TC, TC Cut, ABS и карта двигателя.",
@@ -304,6 +319,7 @@
   },
   {
     "key": "damage",
+    "appearance": ["values", "inner"],
     "title": "Повреждения",
     "category": "Состояние машины",
     "description": "Схема показывает зоны, в которых ACC сообщает о повреждении.",
@@ -318,6 +334,7 @@
   },
   {
     "key": "delta",
+    "appearance": ["values", "showScale", "showTicks"],
     "title": "Дельта круга",
     "category": "Темп",
     "description": "Показывает, сколько времени выиграно или потеряно относительно круга сравнения ACC.",
@@ -335,6 +352,7 @@
   },
   {
     "key": "lap-times",
+    "appearance": ["values", "labels", "inner"],
     "title": "Времена кругов",
     "category": "Темп",
     "description": "Текущий, последний и лучший круг в одной компактной таблице.",
@@ -355,6 +373,7 @@
   },
   {
     "key": "sector",
+    "appearance": ["values", "showDetail"],
     "title": "Последний сектор",
     "category": "Темп",
     "description": "Время последнего завершённого сектора и номер текущего сектора.",
@@ -362,6 +381,7 @@
   },
   {
     "key": "lap",
+    "appearance": ["values"],
     "title": "Номер и валидность круга",
     "category": "Темп",
     "description": "Номер текущего круга. Отдельная подсказка появляется, если ACC сняла время.",
@@ -369,6 +389,7 @@
   },
   {
     "key": "progress",
+    "appearance": ["values", "showScale", "showTicks", "showDecor"],
     "title": "Прогресс круга",
     "category": "Темп",
     "description": "Текущая позиция на гоночном круге по шкале от старта до финиша.",
@@ -376,6 +397,7 @@
   },
   {
     "key": "position",
+    "appearance": ["values", "labels"],
     "title": "Позиция и интервалы",
     "category": "Гонка",
     "description": "Позиция игрока и интервалы до машины впереди и позади по данным ACC.",
@@ -390,6 +412,7 @@
   },
   {
     "key": "session",
+    "appearance": ["values"],
     "title": "Таймер сессии",
     "category": "Гонка",
     "description": "Оставшееся время сессии ACC. В бессрочной тренировке показывает прочерк.",
@@ -397,6 +420,7 @@
   },
   {
     "key": "flags",
+    "appearance": ["values", "showInner"],
     "title": "Флаги",
     "category": "Гонка",
     "description": "Флаг, который ACC передаёт в текущий момент.",
@@ -411,6 +435,7 @@
   },
   {
     "key": "pit-limiter",
+    "appearance": ["values", "showInner"],
     "title": "Пит-лимитер",
     "category": "Гонка",
     "description": "Статус ограничителя и предупреждение, если лимитер выключен на пит-лейне.",
@@ -425,6 +450,7 @@
   },
   {
     "key": "mandatory-pits",
+    "appearance": ["values"],
     "title": "Обязательные пит-стопы",
     "category": "Гонка",
     "description": "Количество обязательных остановок, которые ещё нужно выполнить.",
@@ -439,6 +465,7 @@
   },
   {
     "key": "radar",
+    "appearance": ["labels", "inner", "showTicks", "showRings", "showCrosshair", "markerScale", "opponentColor"],
     "title": "Радар машин",
     "category": "Гонка",
     "description": "Ближайшие машины в координатах относительно вашего автомобиля.",
@@ -462,6 +489,7 @@
   },
   {
     "key": "map",
+    "appearance": ["markerScale", "opponentColor", "trackColor", "lineWidth"],
     "title": "Мини-карта",
     "category": "Гонка",
     "description": "Рисует траекторию после полного валидного круга. Отмечает игрока и видимые машины.",
@@ -476,6 +504,7 @@
   },
   {
     "key": "fuel",
+    "appearance": ["values", "showUnits"],
     "title": "Остаток топлива",
     "category": "Топливо и условия",
     "description": "Остаток в литрах. Цвет меняется при достижении заданного порога.",
@@ -493,6 +522,7 @@
   },
   {
     "key": "fuel-estimate",
+    "appearance": ["values", "showUnits", "showDetail"],
     "title": "Расход и запас кругов",
     "category": "Топливо и условия",
     "description": "Средний расход и приблизительное число оставшихся кругов по оценке ACC.",
@@ -510,6 +540,7 @@
   },
   {
     "key": "fuel-plan",
+    "appearance": ["values", "showUnits", "showDetail"],
     "title": "План топлива",
     "category": "Топливо и условия",
     "description": "Оценка дозаправки на выбранное число кругов по расходу ACC с учётом резерва.",
@@ -536,6 +567,7 @@
   },
   {
     "key": "conditions",
+    "appearance": ["values", "labels", "showUnits", "inner", "showDetail"],
     "title": "Состояние трассы и погода",
     "category": "Топливо и условия",
     "description": "Температура воздуха и асфальта, состояние покрытия и интенсивность дождя.",
@@ -543,6 +575,7 @@
   },
   {
     "key": "tach-dial",
+    "appearance": ["values", "showUnits", "inner", "showTicks", "showReading", "showNumbers"],
     "title": "Стрелочный тахометр",
     "category": "Управление",
     "description": "Обороты двигателя на круговой шкале. Красная зона начинается у выбранного порога переключения.",
@@ -560,6 +593,7 @@
   },
   {
     "key": "speed-dial",
+    "appearance": ["values", "showUnits", "inner", "showTicks", "showReading", "showNumbers"],
     "title": "Стрелочный спидометр",
     "category": "Управление",
     "description": "Скорость на стрелочной шкале с цифровым показанием в км/ч или милях/ч.",
@@ -567,6 +601,7 @@
   },
   {
     "key": "shift-lights",
+    "appearance": ["lightScale", "lightColor"],
     "title": "Огни переключения",
     "category": "Управление",
     "description": "Два ряда огней сходятся к центру. Вся линейка загорается у порога переключения.",
@@ -584,6 +619,7 @@
   },
   {
     "key": "control-pad",
+    "appearance": ["values", "labels", "showReading", "showGrid", "gasColor", "brakeColor"],
     "title": "Тренажёр управления",
     "category": "Управление",
     "description": "Руль смещает точку влево и вправо. Газ поднимает её, тормоз опускает. Боковые шкалы показывают обе педали.",
@@ -591,6 +627,7 @@
   },
   {
     "key": "lap-forecast",
+    "appearance": ["values"],
     "title": "Прогноз круга",
     "category": "Темп",
     "description": "Лучшее время плюс текущая дельта. На недействительном круге прогноз скрыт.",
@@ -598,6 +635,7 @@
   },
   {
     "key": "intervals",
+    "appearance": ["values", "labels", "showScale", "behindColor"],
     "title": "Интервалы соперников",
     "category": "Гонка",
     "description": "Разрывы до машин впереди и позади в секундах. Длина шкалы ограничена выбранным диапазоном.",

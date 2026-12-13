@@ -1,10 +1,43 @@
 import { describe, expect, it } from 'vitest'
-import { catalog, panelStyles, validateWidgetOptions, widgetByKey, widgetDefaults } from './catalog'
+import { catalog, panelStyles, resetAppearance, showTitle, validateWidgetOptions, widgetByKey, widgetDefaults } from './catalog'
+import appearance from './appearance.json'
 import { demoData } from './demo'
 import { newDashboard, validDashboard } from './dashboard'
 import en from '../locales.en.json'
 
 describe('каталог Ovelair', () => {
+  it('проверяет оформление приборов и вложенных полей по общему описанию', () => {
+    for (const entry of catalog) {
+      for (const key of entry.appearance ?? []) {
+        expect(['inner', 'values'].includes(key) || Object.hasOwn(appearance, key), key).toBe(true)
+      }
+    }
+    const panel = newDashboard('dash-control')
+    const radar = panel.cells.find(cell => cell.key === 'radar')!
+    for (const [key, spec] of Object.entries(appearance)) {
+      expect(en).toHaveProperty([spec.label])
+      const options = { [key]: spec.default }
+      expect(validateWidgetOptions('radar', options)).toBe(true)
+      for (const invalid of 'min' in spec ? [spec.min - 1, spec.max + 1, Infinity] : [123, 'invalid']) {
+        radar.options = { [key]: invalid }
+        expect(validateWidgetOptions('radar', radar.options), key).toBe(false)
+        expect(validDashboard(panel), key).toBe(false)
+      }
+    }
+  })
+
+  it('сброс вида не меняет диапазон радара, режим скрытия или стиль панели', () => {
+    const options = { range: 24, hideQuiet: true, showTitle: true, innerOpacity: 0, backgroundColor: '#aabbcc' }
+    expect(showTitle('radar', options)).toBe(true)
+    resetAppearance(options)
+    expect(options).toEqual({ range: 24, hideQuiet: true })
+    expect(showTitle('radar', options)).toBe(false)
+    expect(showTitle('rpm', {})).toBe(true)
+    expect(showTitle('rpm', { labels: false })).toBe(false)
+    const panel = { panelStyle: 'lcd', showBackground: false }
+    resetAppearance(panel)
+    expect(panel).toEqual({ panelStyle: 'lcd' })
+  })
   it('регистрирует 66 уникальных виджетов с валидными настройками', () => {
     expect(catalog).toHaveLength(66)
     expect(widgetByKey.size).toBe(catalog.length)

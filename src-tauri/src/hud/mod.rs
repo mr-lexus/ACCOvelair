@@ -31,6 +31,7 @@ pub struct Widget {
     pub enabled: Option<bool>,
     pub scale: Option<f32>,
     pub opacity: Option<f32>,
+    pub thickness: Option<f32>,
     pub accent: Value,
 }
 #[derive(Clone, Deserialize, Debug)]
@@ -112,6 +113,31 @@ static CATALOG: LazyLock<HashMap<String, Value>> = LazyLock::new(|| {
         .map(|v| (v["key"].as_str().unwrap().into(), v))
         .collect()
 });
+static APPEARANCE: LazyLock<HashMap<String, Value>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../src/widgets/appearance.json"))
+        .expect("appearance settings")
+});
+
+pub fn valid_appearance(widget: &Value) -> bool {
+    if !CATALOG.contains_key(widget["key"].as_str().unwrap_or_default()) {
+        return true;
+    }
+    APPEARANCE.iter().all(|(key, setting)| {
+        let Some(v) = widget["options"].get(key) else {
+            return true;
+        };
+        match &setting["default"] {
+            Value::Bool(_) => v.is_boolean(),
+            Value::String(_) => v
+                .as_str()
+                .and_then(|s| s.strip_prefix('#'))
+                .is_some_and(|s| s.len() == 6 && s.bytes().all(|b| b.is_ascii_hexdigit())),
+            _ => v.as_f64().is_some_and(|n| {
+                n >= setting["min"].as_f64().unwrap() && n <= setting["max"].as_f64().unwrap()
+            }),
+        }
+    })
+}
 static EN: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../src/locales.en.json")).expect("English messages")
 });
@@ -192,7 +218,7 @@ fn size(scene: &Scene, w: &Widget) -> (f32, f32) {
     match w.kind.as_str() {
         "assist" => (lamp_size(w), lamp_size(w)),
         "extra" => widgets::size(scene, w),
-        _ => (6., 6.),
+        _ => (w.thickness.unwrap_or(6.), w.thickness.unwrap_or(6.)),
     }
 }
 fn draw(
@@ -246,6 +272,8 @@ fn draw(
         } else {
             w.opacity.unwrap_or(1.)
         };
+        p.value_scale = 1.;
+        p.label_scale = 1.;
         p.transform(x, y, scale);
         let mut region = Region {
             id: w.id.clone(),
@@ -266,15 +294,17 @@ fn draw(
                 if let Some(end) = w.end {
                     p.transform(0., 0., 1.);
                     let (ex, ey) = pos(end);
-                    p.line((ax, ay), (ex, ey), 3., ink);
-                    p.circle(ax, ay, 1.5, ink, true);
-                    p.circle(ex, ey, 1.5, ink, true);
-                    region.x = ax.min(ex) - 1.5;
-                    region.y = ay.min(ey) - 1.5;
-                    region.width = (ex - ax).abs() + 3.;
-                    region.height = (ey - ay).abs() + 3.;
+                    let width = w.thickness.unwrap_or(3.);
+                    let radius = width / 2.;
+                    p.line((ax, ay), (ex, ey), width, ink);
+                    p.circle(ax, ay, radius, ink, true);
+                    p.circle(ex, ey, radius, ink, true);
+                    region.x = ax.min(ex) - radius;
+                    region.y = ay.min(ey) - radius;
+                    region.width = (ex - ax).abs() + width;
+                    region.height = (ey - ay).abs() + width;
                 } else {
-                    p.circle(3., 3., 3., ink, true)
+                    p.circle(bw / 2., bh / 2., bw / 2., ink, true)
                 }
             }
             "assist" => {
@@ -307,10 +337,18 @@ fn draw(
                 let ink = color(&l["color"], 0xc7f464);
                 let radius = bw * 0.14;
                 let lit = active.is_some();
-                let fg = if lit { graphics::contrast(ink) } else { ink };
+                let alpha = l["backgroundOpacity"].as_f64().unwrap_or(1.) as f32;
+                let fg = if lit && alpha >= 0.5 {
+                    graphics::contrast(ink)
+                } else {
+                    ink
+                };
+                p.value_scale = l["labelScale"].as_f64().unwrap_or(1.) as f32;
                 if !lit {
                     p.opacity *= 0.75;
                 }
+                let opacity = p.opacity;
+                p.opacity *= alpha;
                 p.rounded(
                     0.,
                     0.,
@@ -319,7 +357,8 @@ fn draw(
                     radius,
                     if lit { ink } else { graphics::DARK },
                 );
-                if !lit {
+                p.opacity = opacity;
+                if !lit && alpha > 0. && l["showBorder"] != false {
                     p.outline(bw, bh, radius, ink);
                 }
                 for i in 0..3 {

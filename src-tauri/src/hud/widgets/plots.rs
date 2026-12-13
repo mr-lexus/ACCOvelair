@@ -28,8 +28,12 @@ impl Content<'_> {
         ] {
             let x = if left { 8. } else { self.w - width - 8. };
             let active = signal == Some(true);
-            let fg = if active { DARK } else { MUTED };
-            p.rounded(x, y, width, h, 4., if active { color } else { TILE });
+            let fg = if active { DARK } else { self.muted };
+            if active {
+                p.rounded(x, y, width, h, 4., color);
+            } else {
+                self.inner(p, TILE, |p, c| p.rounded(x, y, width, h, 4., c));
+            }
             let stripe_x = if left { x + 7. } else { x + width - 20. };
             if signal.is_none() {
                 p.rect(stripe_x, y + h / 2. - 1., 12., 2., MUTED);
@@ -56,34 +60,35 @@ impl Content<'_> {
                 true,
             )?;
         }
-        let rpm = self.number("rpm", 0);
+        let rpm = if self.opts["showReading"] != false {
+            self.number("rpm", 0)
+        } else {
+            String::new()
+        };
+        let unit =
+            if self.opts["showUnits"] != false && self.opts["labels"] != false && !rpm.is_empty() {
+                self.tr("об/мин")
+            } else {
+                ""
+            };
         if stacked {
             p.text(&rpm, 9., y + h, self.w - 60., 34., 23., ink, true, false)?;
-            p.right(
-                self.tr("об/мин"),
-                self.w - 55.,
-                y + h,
-                46.,
-                34.,
-                11.,
-                MUTED,
-                false,
-            )?;
+            p.right(unit, self.w - 55., y + h, 46., 34., 11., self.muted, false)?;
             Ok(y + h + 36.)
         } else {
             let size = if wide { 28. } else { 24. };
-            p.text(&rpm, 0., y - 2., self.w, 26., size, ink, true, true)?;
             p.text(
-                self.tr("об/мин"),
-                0.,
-                y + 21.,
-                self.w,
-                15.,
-                10.,
-                MUTED,
-                false,
+                &rpm,
+                (self.w - center) / 2.,
+                y - 2.,
+                center,
+                26.,
+                size,
+                ink,
+                true,
                 true,
             )?;
+            p.text(unit, 0., y + 21., self.w, 15., 10., self.muted, false, true)?;
             Ok(y + h + 8.)
         }
     }
@@ -92,9 +97,13 @@ impl Content<'_> {
         let n = if self.option("clutch") == true { 3 } else { 2 };
         let horizontal = self.option("direction") == "horizontal";
         for (i, (k, label, c)) in [
-            ("throttle", "Газ", GOOD),
-            ("brake", "Тормоз", HOT),
-            ("clutch", "Сцепление", BLUE),
+            ("throttle", "Газ", color(&self.opts["gasColor"], GOOD)),
+            ("brake", "Тормоз", color(&self.opts["brakeColor"], HOT)),
+            (
+                "clutch",
+                "Сцепление",
+                color(&self.opts["clutchColor"], BLUE),
+            ),
         ]
         .iter()
         .take(n)
@@ -102,12 +111,16 @@ impl Content<'_> {
         {
             let val = self.num(k);
             let amount = val.unwrap_or_default().clamp(0., 1.) as f32;
-            let number = val.map_or_else(|| "—".into(), |v| format!("{:.0}%", v * 100.));
+            let number = if self.opts["showReading"] == false {
+                String::new()
+            } else {
+                val.map_or_else(|| "—".into(), |v| format!("{:.0}%", v * 100.))
+            };
             let labels = self.opts["labels"] != false;
             if horizontal {
                 let y = self.y + i as f32 * 17.;
                 let x = if labels { 68. } else { 10. };
-                let width = self.w - x - 46.;
+                let width = self.w - x - if number.is_empty() { 10. } else { 46. };
                 if labels {
                     p.text(
                         self.tr(label),
@@ -130,8 +143,10 @@ impl Content<'_> {
                 let left = x + width / 2. - 13.;
                 p.rect(left, self.y, 26., 43., TRACK);
                 p.rect(left, self.y + 43. * (1. - amount), 26., 43. * amount, *c);
-                for step in 1..8 {
-                    p.rect(left, self.y + step as f32 * 43. / 8., 26., 1., DARK);
+                if self.opts["showTicks"] != false {
+                    for step in 1..8 {
+                        p.rect(left, self.y + step as f32 * 43. / 8., 26., 1., DARK);
+                    }
                 }
                 p.text(
                     &number,
@@ -184,14 +199,20 @@ impl Content<'_> {
         let width = (self.w - 42.) / 2.;
         let labels = self.opts["labels"] != false;
         // Axles keep the four readings oriented even when labels are hidden.
-        for dy in [17., 55.] {
-            p.rect(mid - 8., self.y + dy, 16., 1.5, TRACK);
-            for dx in [-11., 7.] {
-                p.rounded(mid + dx, self.y + dy - 4., 4., 10., 1.5, self.muted);
+        if self.opts["showAxles"] != false {
+            for dy in [17., 55.] {
+                p.rect(mid - 8., self.y + dy, 16., 1.5, TRACK);
+                for dx in [-11., 7.] {
+                    p.rounded(mid + dx, self.y + dy - 4., 4., 10., 1.5, self.muted);
+                }
             }
         }
         p.text(
-            unit,
+            if self.opts["showUnits"] != false {
+                unit
+            } else {
+                ""
+            },
             mid - 13.,
             self.y + 25.,
             26.,
@@ -229,7 +250,9 @@ impl Content<'_> {
             } else {
                 (TILE, self.ink)
             };
-            p.rounded(x, y, width, 35., 4., bg);
+            self.inner(p, bg, |p, c| {
+                p.rounded(x, y, width, 35., 4., if hot || cold { bg } else { c })
+            });
             if labels {
                 p.text(
                     self.tr(name),
@@ -255,7 +278,7 @@ impl Content<'_> {
                 true,
                 true,
             )?;
-            if key == "suspension" {
+            if key == "suspension" && self.opts["showScale"] != false {
                 if let Some(v) = val {
                     let travel = self.n("travel").max(1.);
                     p.rect(
@@ -276,16 +299,22 @@ impl Content<'_> {
         let assists = self.option("assists") == true;
         let last = self.data.history.back().map_or(0, |p| p.time);
         let span = (self.n("seconds").clamp(2., 12.) * 1000.) as i64;
-        p.rounded(10., self.y, w, h, 3., 0x070b10);
-        let seconds = span / 1000;
-        for i in 1..seconds {
-            let x = 10. + w * i as f32 / seconds as f32;
-            p.line((x, self.y), (x, self.y + h), 0.65, 0x26303b);
-        }
+        self.inner(p, 0x070b10, |p, c| p.rounded(10., self.y, w, h, 3., c));
+        let gas = color(&self.opts["gasColor"], GOOD);
+        let brake = color(&self.opts["brakeColor"], HOT);
+        let clutch_ink = color(&self.opts["clutchColor"], BLUE);
+        let stroke = self.opts["lineWidth"].as_f64().unwrap_or(2.) as f32;
         let mut has_segment = false;
-        for i in 1..4 {
-            let y = self.y + h * i as f32 / 4.;
-            p.line((10., y), (10. + w, y), 1., TRACK);
+        if self.opts["showGrid"] != false {
+            let seconds = span / 1000;
+            for i in 1..seconds {
+                let x = 10. + w * i as f32 / seconds as f32;
+                p.line((x, self.y), (x, self.y + h), 0.65, 0x26303b);
+            }
+            for i in 1..4 {
+                let y = self.y + h * i as f32 / 4.;
+                p.line((10., y), (10. + w, y), 1., TRACK);
+            }
         }
         let mut previous: Option<&crate::hud::Probe> = None;
         let x = |t: i64| 10. + w * (1. - (last - t) as f32 / span as f32);
@@ -293,9 +322,9 @@ impl Content<'_> {
             if let Some(prev) = previous {
                 if point.time - prev.time <= 200 {
                     for (left, right, c, visible) in [
-                        (prev.throttle, point.throttle, GOOD, true),
-                        (prev.brake, point.brake, HOT, true),
-                        (prev.clutch, point.clutch, BLUE, clutch),
+                        (prev.throttle, point.throttle, gas, true),
+                        (prev.brake, point.brake, brake, true),
+                        (prev.clutch, point.clutch, clutch_ink, clutch),
                     ] {
                         if let (Some(a), Some(b), true) = (left, right, visible) {
                             has_segment = true;
@@ -303,7 +332,7 @@ impl Content<'_> {
                                 p,
                                 (x(prev.time), self.y + h * (1. - a.clamp(0., 1.) as f32)),
                                 (x(point.time), self.y + h * (1. - b.clamp(0., 1.) as f32)),
-                                2.,
+                                stroke,
                                 c,
                             );
                         }
@@ -345,9 +374,9 @@ impl Content<'_> {
             let mut x = 10.;
             let en = self.scene.locale == "en";
             for (name, c, width, show) in [
-                ("Газ", GOOD, if en { 49. } else { 29. }, true),
-                ("Тормоз", HOT, if en { 40. } else { 46. }, true),
-                ("Сцепление", BLUE, if en { 42. } else { 60. }, clutch),
+                ("Газ", gas, if en { 49. } else { 29. }, true),
+                ("Тормоз", brake, if en { 40. } else { 46. }, true),
+                ("Сцепление", clutch_ink, if en { 42. } else { 60. }, clutch),
                 ("TC", GOOD, 25., assists),
                 ("ABS", WARN, 30., assists),
             ] {
@@ -377,27 +406,34 @@ impl Content<'_> {
         Ok(())
     }
     pub(super) fn spatial(&self, p: &mut Painter) -> Result<()> {
+        let marker = self.opts["markerScale"].as_f64().unwrap_or(1.) as f32;
+        let opponent = color(&self.opts["opponentColor"], WHITE);
         if self.key == "radar" {
             let (x, y) = (self.w / 2., self.y + 66.);
             let r = 60.;
             let range = self.n("range").max(1.);
-            p.circle(x, y, r, CELL, true);
-            p.circle(x, y, r * 0.5, TILE, true);
-            p.line((x - r, y), (x + r, y), 1., TRACK);
-            p.line((x, y - r), (x, y + r), 1., TRACK);
-            p.circle(x, y, r, TRACK, false);
-            p.circle(x, y, r * 0.5, TRACK, false);
-            for tick in 0..48 {
-                let t = tick as f32 * std::f32::consts::TAU / 48.;
-                let (dy, dx) = t.sin_cos();
-                let at = |radius| (x + radius * dx, y + radius * dy);
-                if tick % 4 == 0 {
-                    p.line(at(r - 6.), at(r), 1.5, self.muted);
-                } else {
-                    p.line(at(r - 3.), at(r), 1., TRACK);
+            self.inner(p, CELL, |p, c| p.circle(x, y, r, c, true));
+            if self.opts["showCrosshair"] != false {
+                p.line((x - r, y), (x + r, y), 1., TRACK);
+                p.line((x, y - r), (x, y + r), 1., TRACK);
+            }
+            if self.opts["showRings"] != false {
+                p.circle(x, y, r, TRACK, false);
+                p.circle(x, y, r * 0.5, TRACK, false);
+            }
+            if self.opts["showTicks"] != false {
+                for tick in 0..48 {
+                    let t = tick as f32 * std::f32::consts::TAU / 48.;
+                    let (dy, dx) = t.sin_cos();
+                    let at = |radius| (x + radius * dx, y + radius * dy);
+                    if tick % 4 == 0 {
+                        p.line(at(r - 6.), at(r), 1.5, self.muted);
+                    } else {
+                        p.line(at(r - 3.), at(r), 1., TRACK);
+                    }
                 }
             }
-            if self.opts["labels"] != false {
+            if self.opts["labels"] == true {
                 let label = format!("{} {}", range, self.tr("м"));
                 p.right(
                     &label,
@@ -415,30 +451,61 @@ impl Content<'_> {
                     let (dx, dy) = xy(car);
                     let scale = r / range as f32;
                     let close = dx.abs() <= 4. && dy.abs() <= 6.;
-                    let c = if close { HOT } else { WHITE };
+                    let c = if close { HOT } else { opponent };
                     let cx = x + dx * scale;
                     let cy = y - dy * scale;
-                    p.rounded(cx - 4.5, cy - 7., 9., 14., 3., DARK);
-                    p.rounded(cx - 3.5, cy - 6., 7., 12., 2., c);
+                    p.rounded(
+                        cx - 4.5 * marker,
+                        cy - 7. * marker,
+                        9. * marker,
+                        14. * marker,
+                        3. * marker,
+                        DARK,
+                    );
+                    p.rounded(
+                        cx - 3.5 * marker,
+                        cy - 6. * marker,
+                        7. * marker,
+                        12. * marker,
+                        2. * marker,
+                        c,
+                    );
                 }
             } else {
                 p.text(
                     self.tr("Нет координат"),
                     5.,
-                    y + 18.,
+                    y + 22.,
                     self.w - 10.,
                     20.,
                     11.,
-                    MUTED,
+                    self.muted,
                     false,
                     true,
                 )?;
             }
-            p.line((x - 4., y - 11.), (x, y - 15.), 2., self.accent);
-            p.line((x, y - 15.), (x + 4., y - 11.), 2., self.accent);
-            p.rounded(x - 5., y - 9., 10., 18., 3., DARK);
-            p.rounded(x - 4., y - 8., 8., 16., 2., self.accent);
-            p.rect(x - 3., y - 4., 6., 3., contrast(self.accent));
+            let m = marker;
+            p.line(
+                (x - 4. * m, y - 11. * m),
+                (x, y - 15. * m),
+                2. * m,
+                self.accent,
+            );
+            p.line(
+                (x, y - 15. * m),
+                (x + 4. * m, y - 11. * m),
+                2. * m,
+                self.accent,
+            );
+            p.rounded(x - 5. * m, y - 9. * m, 10. * m, 18. * m, 3. * m, DARK);
+            p.rounded(x - 4. * m, y - 8. * m, 8. * m, 16. * m, 2. * m, self.accent);
+            p.rect(
+                x - 3. * m,
+                y - 4. * m,
+                6. * m,
+                3. * m,
+                contrast(self.accent),
+            );
         } else {
             let Some(points) = self.data.track_path["points"]
                 .as_array()
@@ -451,7 +518,7 @@ impl Content<'_> {
                     self.w - 12.,
                     25.,
                     11.,
-                    MUTED,
+                    self.muted,
                     false,
                     true,
                 );
@@ -473,7 +540,11 @@ impl Content<'_> {
                     self.y + 60. - (y - (ymax + ymin) / 2.) * scale,
                 )
             };
-            for (thickness, c) in [(7., TRACK), (3., MUTED)] {
+            let stroke = self.opts["lineWidth"].as_f64().unwrap_or(3.) as f32;
+            for (thickness, c) in [
+                (stroke + 4., TRACK),
+                (stroke, color(&self.opts["trackColor"], MUTED)),
+            ] {
                 let mut prev = project(&points[0]);
                 for pt in &points[1..] {
                     let next = project(pt);
@@ -489,11 +560,11 @@ impl Content<'_> {
                     for car in cars.iter().filter(|c| c["player"] == player) {
                         let (x, y) = project(car);
                         if x >= 8. && x <= self.w - 8. && y >= self.y && y <= self.y + 122. {
-                            let r = if player { 5. } else { 3. };
+                            let r = marker * if player { 5. } else { 3. };
                             p.circle(x, y, r + 1.5, DARK, true);
-                            p.circle(x, y, r, if player { self.accent } else { WHITE }, true);
+                            p.circle(x, y, r, if player { self.accent } else { opponent }, true);
                             if player {
-                                p.circle(x, y, 2., contrast(self.accent), true);
+                                p.circle(x, y, 2. * marker, contrast(self.accent), true);
                             }
                         }
                     }

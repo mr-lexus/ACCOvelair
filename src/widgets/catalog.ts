@@ -1,4 +1,5 @@
 import entries from './catalog-data.json'
+import appearance from './appearance.json'
 import type { Options } from './addons'
 
 export const catalogCategories = [
@@ -29,6 +30,7 @@ export const panelStyles = [
 export type PanelStyle = typeof panelStyles[number]['value']
 
 export type CatalogEntry = {
+  appearance?: readonly string[]
   panelStyle?: PanelStyle
   key: string
   title: string
@@ -43,8 +45,21 @@ export const widgetByKey: ReadonlyMap<string, CatalogEntry> = new Map(
   catalog.map((entry) => [entry.key, entry]),
 )
 
-export function showTitle(options: Options) {
-  return typeof options.showTitle === 'boolean' ? options.showTitle : options.labels !== false
+export function showTitle(key: string, options: Options) {
+  return typeof options.showTitle === 'boolean' ? options.showTitle : key !== 'radar' && options.labels !== false
+}
+
+export function resetAppearance(options: Options) {
+  for (const key of Object.keys(appearance)) delete options[key]
+}
+
+function validAppearance(options: Options) {
+  return Object.entries(appearance).every(([name, setting]) => {
+    const v = options[name]
+    if (v === undefined) return true
+    if ('min' in setting) return typeof v === 'number' && Number.isFinite(v) && v >= setting.min && v <= setting.max
+    return typeof setting.default === 'boolean' ? typeof v === 'boolean' : typeof v === 'string' && /^#[\da-f]{6}$/i.test(v)
+  })
 }
 
 export function widgetDefaults(key: string): Options {
@@ -55,6 +70,7 @@ export function widgetDefaults(key: string): Options {
 }
 
 export function validateWidgetOptions(key: string, options: Options): boolean {
+  if (widgetByKey.has(key) && !validAppearance(options)) return false
   if (key.startsWith('dash-') && options.panelStyle !== undefined &&
       !panelStyles.some(style => style.value === options.panelStyle)) return false
   return (widgetByKey.get(key)?.settings ?? []).every((setting) => {

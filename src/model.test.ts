@@ -18,6 +18,24 @@ import {
 } from './model'
 const copyForTest = (value: unknown) => JSON.parse(JSON.stringify(value))
 describe('раскладка', () => {
+  it('сохраняет толщину ориентиров и оформление раздельных ламп', () => {
+    const config = defaults()
+    const layout = activeLayout(config)
+    const view = ensureView(config, 'car', 'Кокпит', 1.6)
+    view.widgets = starterGuides()
+    view.widgets[0].thickness = 12
+    splitAssist(layout)
+    Object.assign(layout.widgets[1].lamps[0], { backgroundOpacity: 0, showBorder: false, labelScale: 1.25 })
+    joinAssist(layout)
+    const restored = parseConfig(copyForTest(config))
+    expect(activeLayout(restored).widgets).toEqual(layout.widgets)
+    expect(activeView(restored, 'car')!.widgets[0].thickness).toBe(12)
+    view.widgets[0].thickness = 0
+    expect(() => parseConfig(copyForTest(config))).toThrow()
+    view.widgets[0].thickness = 3
+    layout.widgets[0].lamps[1].labelScale = 1.51
+    expect(() => parseConfig(copyForTest(config))).toThrow()
+  })
   it('сохраняет индивидуальные свойства при разделении и объединении', () => {
     const c = defaults()
     const layout = activeLayout(c)
